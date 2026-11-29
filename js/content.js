@@ -25,18 +25,17 @@
     return c ? c.storage.from("story-images").getPublicUrl(value).data.publicUrl : "";
   };
   const compactDescription = (value) => {
-    const text = String(value || "Discover the story behind this tale.").replace(/\\s+/g, " ").trim();
+    const text = String(value || "Discover the story behind this tale.").replace(/\s+/g, " ").trim();
     if (text.length <= 170) return text;
-    const sentenceEnd = text.slice(0, 170).search(/[.!?](?:\\s|$)/);
+    const sentenceEnd = text.slice(0, 170).search(/[.!?](?:\s|$)/);
     if (sentenceEnd >= 85) return text.slice(0, sentenceEnd + 1);
-    return text.slice(0, 167).replace(/\\s+\\S*$/, "") + "…";
+    return text.slice(0, 167).replace(/\s+\S*$/, "") + "…";
   };
   const card = (story, eager = false) => {
     const article = document.createElement("article");
     article.className = "story-card";
     const image = imageUrl(story.image_path);
-    const excerpt = String(story.excerpt || "Discover the story behind this tale.").replace(/\s+/g, " ").trim();
-    const shortDescription = excerpt.length > 190 ? excerpt.slice(0, 187).replace(/\s+\S*$/, "") + "…" : excerpt;
+    const shortDescription = compactDescription(story.excerpt);
     if (image) {
       const cover = document.createElement("img");
       cover.className = "story-image";
