@@ -34,6 +34,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
+          node --check main.js
           find js -type f -name "*.js" -print0 | while IFS= read -r -d '' file; do
             echo "Checking $file"
             node --check "$file"
@@ -117,7 +118,7 @@ jobs:
                               failures.append(f"{self.page}: inline script {self.script_number} has a syntax error: {result.stderr.strip()}")
                       self.inline_script = None
 
-          pages = sorted(Path(".").glob("*.html"))
+          pages = sorted(path for path in Path(".").rglob("*.html") if ".git" not in path.parts and "node_modules" not in path.parts)
           for page in pages:
               audit = PageAudit(page)
               audit.feed(page.read_text(encoding="utf-8"))
