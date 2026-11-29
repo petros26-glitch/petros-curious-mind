@@ -1452,12 +1452,15 @@ button:focus-visible {
 /* DESCRIPTION */
 
 .story-card p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
     margin-bottom: 18px;
-
     color: #766b5c;
-
     font-size: 13px;
-    line-height: 1.8;
+    line-height: 1.65;
+    max-height: calc(1.65em * 3);
 }
 
 /* READ STORY LINK */
