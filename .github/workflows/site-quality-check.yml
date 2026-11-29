@@ -93,7 +93,8 @@ jobs:
                       parsed = urlsplit(value)
                       if parsed.scheme or not parsed.path:
                           continue
-                      target = (self.page.parent / parsed.path).resolve()
+                      # Root-relative URLs resolve from the repository root; ordinary relative URLs resolve beside the page.
+                      target = ((Path(".") / parsed.path.lstrip("/")) if parsed.path.startswith("/") else (self.page.parent / parsed.path)).resolve()
                       if not target.exists():
                           failures.append(f"{self.page}: missing local {attribute} '{value}'")
 
