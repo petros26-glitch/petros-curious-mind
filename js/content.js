@@ -17,23 +17,64 @@
     window.open("https://wa.me/?text=" + encodeURIComponent(shareData.text + " " + url), "_blank", "noopener,noreferrer");
   };
   const imageUrl = (path) => {
-    if (!path) return "";
-    if (/^https?:\/\//i.test(path)) return path;
+    const value = String(path || "").trim();
+    if (!value) return "";
+    if (/^\/\//.test(value)) return "https:" + value;
+    if (/^https?:\/\//i.test(value)) return value;
     const c = client();
-    return c ? c.storage.from("story-images").getPublicUrl(path).data.publicUrl : "";
+    return c ? c.storage.from("story-images").getPublicUrl(value).data.publicUrl : "";
   };
   const card = (story) => {
     const article = document.createElement("article");
     article.className = "story-card";
     const image = imageUrl(story.image_path);
-    article.innerHTML = `
-      ${image ? `<img class="story-image" src="${escapeHtml(image)}" alt="" loading="lazy">` : '<div class="story-art" aria-hidden="true">✧</div>'}
-      <div class="story-card-content">
-        <span class="story-category">Folklore</span>
-        <h3>${escapeHtml(story.title)}</h3>
-        <p>${escapeHtml(story.excerpt || "Discover the story behind this tale.")}</p>
-        <div class="story-card-actions"><a class="read-story" href="stories/${encodeURIComponent(story.slug || story.id)}/">Read Story</a><button class="button button-outline story-share-button" type="button" data-share-title="${escapeHtml(story.title)}" data-share-url="${escapeHtml(storyShareUrl(story))}">Share</button></div>
-      </div>`;
+    const excerpt = String(story.excerpt || "Discover the story behind this tale.").replace(/\s+/g, " ").trim();
+    const shortDescription = excerpt.length > 190 ? excerpt.slice(0, 187).replace(/\s+\S*$/, "") + "…" : excerpt;
+    if (image) {
+      const cover = document.createElement("img");
+      cover.className = "story-image";
+      cover.src = image;
+      cover.alt = story.title || "Story cover";
+      cover.loading = "lazy";
+      cover.addEventListener("error", () => {
+        const placeholder = document.createElement("div");
+        placeholder.className = "story-art";
+        placeholder.setAttribute("aria-hidden", "true");
+        placeholder.textContent = "✧";
+        cover.replaceWith(placeholder);
+      }, { once: true });
+      article.appendChild(cover);
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.className = "story-art";
+      placeholder.setAttribute("aria-hidden", "true");
+      placeholder.textContent = "✧";
+      article.appendChild(placeholder);
+    }
+    const content = document.createElement("div");
+    content.className = "story-card-content";
+    const category = document.createElement("span");
+    category.className = "story-category";
+    category.textContent = "Folklore";
+    const heading = document.createElement("h3");
+    heading.textContent = story.title || "Untitled story";
+    const description = document.createElement("p");
+    description.textContent = shortDescription;
+    const actions = document.createElement("div");
+    actions.className = "story-card-actions";
+    const read = document.createElement("a");
+    read.className = "read-story";
+    read.href = "stories/" + encodeURIComponent(story.slug || story.id) + "/";
+    read.textContent = "Read Story";
+    const share = document.createElement("button");
+    share.className = "button button-outline story-share-button";
+    share.type = "button";
+    share.dataset.shareTitle = story.title || "A story";
+    share.dataset.shareUrl = storyShareUrl(story);
+    share.textContent = "Share";
+    actions.append(read, share);
+    content.append(category, heading, description, actions);
+    article.appendChild(content);
     return article;
   };
   const showEmpty = (target, message) => {
@@ -77,7 +118,13 @@
   }
   async function loadPublicStories() {
     const c = client();
-    if (!c) return;
+    if (!c) {
+      ["recentStoriesGrid", "popularStoriesGrid", "storiesGrid", "storySearchResults"].forEach((id) => {
+        const target = document.getElementById(id);
+        if (target) showEmpty(target, "The story service is unavailable right now. Please refresh and try again.");
+      });
+      return;
+    }
     const fields = "id,title,slug,excerpt,content,image_path,featured,views,likes_count,created_at,published_at";
     const { data, error } = await c.from("stories").select(fields).eq("published", true).is("deleted_at", null)
       .order("published_at", { ascending: false });
@@ -99,7 +146,11 @@
   async function loadStoryPage() {
     const c = client();
     const root = document.getElementById("storyDetail");
-    if (!c || !root) return;
+    if (!root) return;
+    if (!c) {
+      root.textContent = "The story service is unavailable right now. Please refresh and try again.";
+      return;
+    }
     const params = new URLSearchParams(location.search);
     const id = params.get("id");
     const slug = params.get("slug") || root.dataset.storySlug;
