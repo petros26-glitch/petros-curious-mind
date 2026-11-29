@@ -24,7 +24,14 @@
     const c = client();
     return c ? c.storage.from("story-images").getPublicUrl(value).data.publicUrl : "";
   };
-  const card = (story) => {
+  const compactDescription = (value) => {
+    const text = String(value || "Discover the story behind this tale.").replace(/\\s+/g, " ").trim();
+    if (text.length <= 170) return text;
+    const sentenceEnd = text.slice(0, 170).search(/[.!?](?:\\s|$)/);
+    if (sentenceEnd >= 85) return text.slice(0, sentenceEnd + 1);
+    return text.slice(0, 167).replace(/\\s+\\S*$/, "") + "…";
+  };
+  const card = (story, eager = false) => {
     const article = document.createElement("article");
     article.className = "story-card";
     const image = imageUrl(story.image_path);
@@ -35,7 +42,10 @@
       cover.className = "story-image";
       cover.src = image;
       cover.alt = story.title || "Story cover";
-      cover.loading = "lazy";
+      cover.loading = eager ? "eager" : "lazy";
+      cover.decoding = "async";
+      cover.referrerPolicy = "no-referrer";
+      if (eager) cover.fetchPriority = "high";
       cover.addEventListener("error", () => {
         const placeholder = document.createElement("div");
         placeholder.className = "story-art";
@@ -97,7 +107,7 @@
     if (!target) return;
     target.innerHTML = "";
     if (!stories.length) return showEmpty(target, emptyMessage);
-    stories.forEach((story) => target.appendChild(card(story)));
+    stories.forEach((story, index) => target.appendChild(card(story, index < 3)));
   }
   function wireSearch(stories) {
     const input = document.getElementById("storySearchInput");
