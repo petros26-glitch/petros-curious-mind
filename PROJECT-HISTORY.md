@@ -64,6 +64,8 @@ Brand tagline: **The Story Behind Every Story.**
 - `ba5361d` — Refresh homepage story preview assets
 - `724a641` — Refresh stories page preview assets
 - `8f6dc4c` — Expand quality checks across nested story pages
+- `b168341` — Fix compact story description formatting
+- `38d7457` — Add durable project history and current audit record
 
 ## Current audit / verification status
 
@@ -72,7 +74,7 @@ Brand tagline: **The Story Behind Every Story.**
 - [x] Replace the three existing excerpts with story-specific summaries.
 - [x] Improve cover-image loading behavior and card presentation.
 - [x] Expand automated repository checks.
-- [ ] Confirm the GitHub Actions quality workflow passes after the latest commit.
+- [x] Confirm the GitHub Actions quality workflow passes after the latest commit (JavaScript syntax, Edge Function type-check, sharing-service syntax, nested HTML IDs/local assets, and whitespace checks all passed).
 - [ ] Confirm the Render deployment has completed.
 - [ ] Test the live homepage, Stories page, search results, and each cover image on a phone.
 - [ ] Check that future admin-generated descriptions remain accurate before saving.
