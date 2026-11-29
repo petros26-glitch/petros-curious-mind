@@ -82,11 +82,14 @@ This file is the durable handover record for future maintenance. Update it whene
 - Commits:
   - `10f3f6aba7689a55b37dbdddf16947c85c01e16f` — Improve story card previews and image fallbacks.
   - `d64600120914c89209f52101b3755160366df9db` — Clamp story preview descriptions to three lines.
+  - `729ae19ed13576dd47631c11f5fe1cf533bd69e6` — Fix root-relative link handling in quality checks.
 
 ## Verification status
 
 - The repository's GitHub Actions quality workflow was triggered by the 29 November commits. At the time of this update, the run was still in progress; do not claim the checks passed until its final conclusion is inspected.
 - A GitHub workflow checks JavaScript syntax, the story-page generator, Supabase Edge Function types, the sharing service, duplicate HTML IDs, missing local assets/links, inline JavaScript syntax, and patch whitespace.
+- The first run exposed a false-positive in the local-link checker: it treated root-relative links such as `/about.html` in `story.html` as paths under the current page directory. The checker was corrected to resolve root-relative URLs from the repository root. This was a checker bug, not a broken website link.
+- Commit `729ae19ed13576dd47631c11f5fe1cf533bd69e6` — Fix root-relative link handling in quality checks.
 - Code commits do not by themselves prove that Render has deployed the new version. Confirm the deployment and test the live website before calling the work live.
 - Browser-level testing still needs to confirm that real Blogger cover images load on mobile and desktop and that the preview layout looks correct with the site's actual story data.
 
