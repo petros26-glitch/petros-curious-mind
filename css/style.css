@@ -2873,3 +2873,15 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   background:linear-gradient(145deg,#273449,#1f2937);
   color:#f4d99f;
 }
+
+
+/* Upcoming status label (not a genre/category) */
+.upcoming-story-card .story-category {
+  display:inline-block;
+  margin-bottom:9px;
+  color:var(--theme-accent,#68734b);
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:1.4px;
+  text-transform:uppercase;
+}
