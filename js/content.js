@@ -62,9 +62,6 @@
     }
     const content = document.createElement("div");
     content.className = "story-card-content";
-    const category = document.createElement("span");
-    category.className = "story-category";
-    category.textContent = "Folklore";
     const heading = document.createElement("h3");
     heading.textContent = story.title || "Untitled story";
     const description = document.createElement("p");
@@ -82,7 +79,7 @@
     share.dataset.shareUrl = storyShareUrl(story);
     share.textContent = "Share";
     actions.append(read, share);
-    content.append(category, heading, description, actions);
+    content.append(heading, description, actions);
     article.appendChild(content);
     return article;
   };
