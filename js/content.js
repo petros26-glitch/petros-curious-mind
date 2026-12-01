@@ -250,8 +250,8 @@
       <div class="story-detail-content">${escapeHtml(story.content).replace(/\n/g, "<br>")}</div>
       <section class="story-share" aria-label="Share this story"><h2>Share this story</h2><p>Choose where you want to share this story, or copy its link.</p><div class="story-share-actions"><button type="button" class="button button-primary" id="nativeShareStory">Share</button><button type="button" class="button button-outline" id="copyShareStory">Copy link</button></div><p id="shareStoryMessage" role="status" aria-live="polite"></p></section>
       <div class="story-reactions"><button type="button" id="likeStory" class="button button-outline">♡ Like</button><button type="button" id="saveStory" class="button button-outline">☆ Save Story</button><span id="likeMessage" role="status"></span><span id="saveMessage" role="status"></span></div>
-    wireDetailImageFallback();
 `;
+    wireDetailImageFallback();
 
     const detailShareUrl = new URL("/stories/" + encodeURIComponent(story.slug || story.id) + "/", window.location.origin).href;
     const nativeShareButton = document.getElementById("nativeShareStory");
