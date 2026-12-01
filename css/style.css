@@ -2854,3 +2854,22 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 }
 .admin-back:hover { color:var(--theme-accent,#68734b); text-decoration:underline; text-underline-offset:3px; }
 :root[data-pcm-mode="dark"] .admin-back { color:#f4d99f; }
+
+
+/* Fallback for a story cover that cannot be loaded */
+.story-detail-placeholder {
+  display:grid;
+  place-items:center;
+  width:100%;
+  min-height:180px;
+  aspect-ratio:16 / 9;
+  margin:0 auto 28px;
+  border-radius:14px;
+  background:linear-gradient(145deg,#eee7d8,#d8c9a9);
+  color:var(--theme-accent,#68734b);
+  font-size:44px;
+}
+:root[data-pcm-mode="dark"] .story-detail-placeholder {
+  background:linear-gradient(145deg,#273449,#1f2937);
+  color:#f4d99f;
+}
