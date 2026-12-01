@@ -167,5 +167,35 @@ jobs:
           print("Comment form, pending moderation, approved-only display, admin controls, and generated story pages verified.")
           PY
 
+      - name: Check SEO indexability, metadata, breadcrumbs, and structured data
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          generator = Path("scripts/generate-story-pages.mjs").read_text(encoding="utf-8")
+          template = Path("story.html").read_text(encoding="utf-8")
+          content = Path("js/content.js").read_text(encoding="utf-8")
+          robots = Path("robots.txt").read_text(encoding="utf-8")
+          checks = {
+              "published-only static page generation": 'published=eq.true' in generator and 'deleted_at=is.null' in generator,
+              "unique canonical and metadata generated per story": 'rel="canonical"' in generator and 'name", "description"' in generator,
+              "bounded readable meta descriptions": 'const metaDescription' in generator and 'limit = 160' in generator,
+              "BlogPosting structured data": '"@type": "BlogPosting"' in generator,
+              "BreadcrumbList structured data": '"@type":"BreadcrumbList"' in generator,
+              "visible Home > Stories > story breadcrumb": 'aria-label="Breadcrumb"' in template and 'data-breadcrumb-current' in template,
+              "no duplicate dynamic Article schema": 'storyStructuredData' not in content and '"@type": "Article"' not in content,
+              "static story retained on API failure": 'Keep that server-rendered content visible' in content and 'if (error || !story) return;' in content,
+              "public story links use crawlable hrefs": 'read.href = "stories/"' in content,
+              "sitemap declares canonical domain": 'Sitemap: https://petroscuriousmind.name.ng/sitemap.xml' in robots,
+              "robots does not block noindex directives": 'Disallow: /signin.html' not in robots and 'Disallow: /admin.html' not in robots,
+          }
+          for page in ("signin.html", "signup.html", "profile.html", "change-password.html", "admin.html"):
+              checks[f"{page} is noindex"] = 'name="robots" content="noindex,nofollow"' in Path(page).read_text(encoding="utf-8")
+          failed = [name for name, ok in checks.items() if not ok]
+          if failed:
+              raise SystemExit("SEO regression checks failed: " + ", ".join(failed))
+          print(f"Passed {len(checks)} SEO regression checks.")
+          PY
+
       - name: Check patch whitespace
         run: git diff --check
