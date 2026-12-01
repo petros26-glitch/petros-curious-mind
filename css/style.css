@@ -2885,3 +2885,25 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   letter-spacing:1.4px;
   text-transform:uppercase;
 }
+
+
+/* Mobile finishing pass: keep persistent controls out of page content */
+.cookie-manage-button {
+  position:static;
+  display:block;
+  width:max-content;
+  max-width:calc(100% - 28px);
+  margin:14px 14px 22px auto;
+  z-index:auto;
+}
+@media(max-width:560px) {
+  .hero-section {
+    padding-top:38px;
+    padding-bottom:24px;
+    gap:0;
+  }
+  .hero-art { height:230px; }
+  .orbit-one { width:250px; }
+  .orbit-two { height:250px; }
+  .art-card { width:180px; height:200px; }
+}
