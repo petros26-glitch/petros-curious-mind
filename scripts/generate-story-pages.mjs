@@ -107,7 +107,7 @@ for (const item of stories) {
   }) : "";
   const article = [
     '<article id="storyDetail" class="story-detail-article" data-story-slug="' + escapeHtml(item.slug) + '" data-story-id="' + escapeHtml(item.id) + '">',
-    cover !== logoUrl ? '<img class="story-detail-image" src="' + escapeHtml(cover) + '" alt="' + escapeHtml(title) + '">' : "",
+    cover !== logoUrl ? '<img class="story-detail-image" src="' + escapeHtml(cover) + '" alt="' + escapeHtml(title) + '">' : '<div class="story-art story-detail-placeholder" aria-hidden="true">✧</div>',
     "<h1>" + escapeHtml(title) + "</h1>",
     item.excerpt ? '<p class="story-detail-excerpt">' + escapeHtml(item.excerpt) + "</p>" : "",
     '<div class="story-detail-meta">Published ' + escapeHtml(publishedDate) + "</div>",
