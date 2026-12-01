@@ -149,6 +149,10 @@ jobs:
               "root-relative sign-in links": 'href="/signin.html"' in content,
               "admin comment moderation": 'data-comment-filter' in Path("admin.html").read_text(encoding="utf-8") and 'function moderate' in admin,
               "generated pages preserve template comments": 'const template = fs.readFileSync("story.html"' in generator,
+              "admin has draft/upcoming/published status selector": 'id="storyStatus"' in Path("admin.html").read_text(encoding="utf-8"),
+              "admin separates upcoming stories from drafts": 'id="adminUpcomingStories"' in Path("admin.html").read_text(encoding="utf-8") and 'id="adminDraftStories"' in Path("admin.html").read_text(encoding="utf-8"),
+              "public upcoming preview reads teaser view": '.from("upcoming_story_teasers")' in content,
+              "public upcoming preview does not render full story body": 'function upcomingCard' in content and 'upcomingCard(story' in content,
           }
           generated_pages = list(Path("stories").glob("*/index.html"))
           required["generated story pages include comments"] = bool(generated_pages) and all(
