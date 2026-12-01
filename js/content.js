@@ -24,6 +24,16 @@
     const c = client();
     return c ? c.storage.from("story-images").getPublicUrl(value).data.publicUrl : "";
   };
+  const addImageFallback = (image, extraClass = "") => {
+    image.addEventListener("error", () => {
+      const placeholder = document.createElement("div");
+      placeholder.className = ("story-art " + extraClass).trim();
+      placeholder.setAttribute("aria-hidden", "true");
+      placeholder.textContent = "✧";
+      image.replaceWith(placeholder);
+    }, { once: true });
+  };
+
   const compactDescription = (value) => {
     const text = String(value || "Discover the story behind this tale.").replace(/\s+/g, " ").trim();
     if (text.length <= 170) return text;
@@ -45,13 +55,7 @@
       cover.decoding = "async";
       cover.referrerPolicy = "no-referrer";
       if (eager) cover.fetchPriority = "high";
-      cover.addEventListener("error", () => {
-        const placeholder = document.createElement("div");
-        placeholder.className = "story-art";
-        placeholder.setAttribute("aria-hidden", "true");
-        placeholder.textContent = "✧";
-        cover.replaceWith(placeholder);
-      }, { once: true });
+      addImageFallback(cover);
       article.appendChild(cover);
     } else {
       const placeholder = document.createElement("div");
@@ -95,6 +99,7 @@
       cover.loading = eager ? "eager" : "lazy";
       cover.decoding = "async";
       cover.referrerPolicy = "no-referrer";
+      addImageFallback(cover);
       article.appendChild(cover);
     } else {
       const placeholder = document.createElement("div");
@@ -197,6 +202,12 @@
     const c = client();
     const root = document.getElementById("storyDetail");
     if (!root) return;
+    const wireDetailImageFallback = () => {
+      const image = root.querySelector(".story-detail-image");
+      if (image) addImageFallback(image, "story-detail-placeholder");
+    };
+    // Keep the pre-rendered cover safe even when the live story service is unavailable.
+    wireDetailImageFallback();
     // Generated story pages already contain the complete published article.
     // Keep that server-rendered content visible if the live API is unavailable.
     if (!c) return;
@@ -233,13 +244,13 @@
     }
     root.innerHTML = `
       ${image ? `<img class="story-detail-image" src="${escapeHtml(image)}" alt="${escapeHtml(story.title)}">` : ""}
-      <p class="eyebrow">Folklore</p>
       <h1>${escapeHtml(story.title)}</h1>
       ${story.excerpt ? `<p class="story-detail-excerpt">${escapeHtml(story.excerpt)}</p>` : ""}
       <div class="story-detail-meta">Published ${story.published_at ? new Date(story.published_at).toLocaleDateString() : ""}</div>
       <div class="story-detail-content">${escapeHtml(story.content).replace(/\n/g, "<br>")}</div>
       <section class="story-share" aria-label="Share this story"><h2>Share this story</h2><p>Choose where you want to share this story, or copy its link.</p><div class="story-share-actions"><button type="button" class="button button-primary" id="nativeShareStory">Share</button><button type="button" class="button button-outline" id="copyShareStory">Copy link</button></div><p id="shareStoryMessage" role="status" aria-live="polite"></p></section>
       <div class="story-reactions"><button type="button" id="likeStory" class="button button-outline">♡ Like</button><button type="button" id="saveStory" class="button button-outline">☆ Save Story</button><span id="likeMessage" role="status"></span><span id="saveMessage" role="status"></span></div>
+    wireDetailImageFallback();
 `;
 
     const detailShareUrl = new URL("/stories/" + encodeURIComponent(story.slug || story.id) + "/", window.location.origin).href;
