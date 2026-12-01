@@ -40,6 +40,7 @@ jobs:
         run: node scripts/generate-story-pages.mjs
 
       - name: Commit generated pages when changed
+        id: commit
         run: |
           git add -A -- stories sitemap.xml
           if git diff --cached --quiet; then
@@ -54,7 +55,7 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Authenticate with Google Search Console
-        if: steps.commit.outputs.changed == 'true' && secrets.GSC_SERVICE_ACCOUNT_JSON != ''
+        if: steps.commit.outputs.changed == 'true' && vars.GSC_AUTOMATION_ENABLED == 'true'
         id: google_auth
         uses: google-github-actions/auth@v2
         with:
@@ -62,7 +63,7 @@ jobs:
           token_format: access_token
 
       - name: Submit updated sitemap to Google Search Console
-        if: steps.commit.outputs.changed == 'true' && secrets.GSC_SERVICE_ACCOUNT_JSON != ''
+        if: steps.commit.outputs.changed == 'true' && vars.GSC_AUTOMATION_ENABLED == 'true'
         env:
           GOOGLE_ACCESS_TOKEN: ${{ steps.google_auth.outputs.access_token }}
         run: |
