@@ -130,5 +130,38 @@ jobs:
           print(f"Checked {len(pages)} HTML pages: no duplicate IDs, missing local links/assets, or inline JavaScript syntax errors.")
           PY
 
+      - name: Check story comments and moderation integration
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          template = Path("story.html").read_text(encoding="utf-8")
+          content = Path("js/content.js").read_text(encoding="utf-8")
+          admin = Path("js/admin.js").read_text(encoding="utf-8")
+          generator = Path("scripts/generate-story-pages.mjs").read_text(encoding="utf-8")
+
+          required = {
+              "story comment form": 'id="commentForm"' in template,
+              "public comment list": 'id="storyComments"' in template,
+              "moderation notice": "Comments are reviewed before appearing publicly." in template,
+              "pending comment submission": '.from("comments").insert' in content and 'status: "pending"' in content,
+              "approved-only public display": '.eq("status", "approved")' in content,
+              "root-relative sign-in links": 'href="/signin.html"' in content,
+              "admin comment moderation": 'data-comment-filter' in Path("admin.html").read_text(encoding="utf-8") and 'function moderate' in admin,
+              "generated pages preserve template comments": 'const template = fs.readFileSync("story.html"' in generator,
+          }
+          generated_pages = list(Path("stories").glob("*/index.html"))
+          required["generated story pages include comments"] = bool(generated_pages) and all(
+              'id="commentForm"' in page.read_text(encoding="utf-8") and
+              'id="storyComments"' in page.read_text(encoding="utf-8")
+              for page in generated_pages
+          )
+
+          failures = [name for name, passed in required.items() if not passed]
+          if failures:
+              raise SystemExit("Comment integration checks failed: " + ", ".join(failures))
+          print("Comment form, pending moderation, approved-only display, admin controls, and generated story pages verified.")
+          PY
+
       - name: Check patch whitespace
         run: git diff --check
