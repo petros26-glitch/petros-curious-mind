@@ -147,6 +147,7 @@ document.addEventListener("DOMContentLoaded", () => {
     trigger.id = "personaliseTrigger";
     trigger.className = "personalise-trigger";
     trigger.textContent = "⚙ Personalise";
+    trigger.setAttribute("aria-label", "Personalise appearance and colour theme");
     trigger.setAttribute("aria-expanded", "false");
     trigger.setAttribute("aria-controls", "personalisePanel");
 
