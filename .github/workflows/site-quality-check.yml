@@ -237,6 +237,7 @@ jobs:
               "mobile compact header controls are styled": "@media(max-width:380px)" in css and ".personalise-trigger::before" in css,
               "broken cover images have a shared fallback": "const addImageFallback" in content and "story-detail-placeholder" in content and "addImageFallback(cover)" in content,
               "story detail fallback runs after article markup": re.search(r"`;\s*wireDetailImageFallback\(\);", content) is not None,
+              "story pages show a fallback when no cover exists": "story-art story-detail-placeholder" in content and "story-art story-detail-placeholder" in generator,
           }
           failed = [name for name, passed in required.items() if not passed]
           if failed:
