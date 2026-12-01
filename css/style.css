@@ -6,15 +6,18 @@
 ===================================== */
 
 :root {
-    --blue: #68734b;
-    --blue-dark: #465238;
-    --ink: #342d24;
-    --muted: #766b5c;
-    --pale: #eee7d8;
-    --line: #ded2bd;
-    --white: #ffffff;
-
-    --shadow: 0 18px 55px rgba(66,49,29,.09);
+  --theme-accent:#68734b;
+  --theme-accent-dark:#465238;
+  --theme-soft:#e9dfcc;
+  --theme-border:#cfc3ad;
+  --blue:var(--theme-accent);
+  --blue-dark:var(--theme-accent-dark);
+  --ink:#302a22;
+  --muted:#655b4e;
+  --pale:var(--theme-soft);
+  --line:#d8cbb7;
+  --white:#fbf7ee;
+  --shadow:0 14px 38px rgba(66,49,29,.09);
 }
 
 * {
@@ -1783,12 +1786,6 @@ button:focus-visible {
 /* =========================================
    PERSONALISATION: COLOUR, APPEARANCE AND SCROLL
 ========================================= */
-:root {
-  --theme-accent: #68734b;
-  --theme-accent-dark: #465238;
-  --theme-soft: #e9dfcc;
-  --theme-border: #cfe3f8;
-}
 :root[data-pcm-theme="olive"] {
   --theme-accent:#68734b; --theme-accent-dark:#465238;
   --theme-soft:#e9dfcc; --theme-border:#cfc3ad;
@@ -1808,11 +1805,6 @@ button:focus-visible {
 :root[data-pcm-theme="charcoal"] {
   --theme-accent:#4a4a43; --theme-accent-dark:#30302c;
   --theme-soft:#eeede7; --theme-border:#d7d5ca;
-}
-:root {
-  --blue:var(--theme-accent);
-  --blue-dark:var(--theme-accent-dark);
-  --pale:var(--theme-soft);
 }
 .navigation a:hover,.navigation a[aria-current="page"],
 .text-link:hover,.story-card a:hover { color:var(--theme-accent); }
@@ -1952,11 +1944,6 @@ button:focus-visible {
 /* =====================================
    FOLKLORE EDITION — WARM, EARTHY THEME
 ===================================== */
-:root {
-  --blue:#68734b; --blue-dark:#465238; --ink:#342d24;
-  --muted:#766b5c; --pale:#eee7d8; --line:#ded2bd; --white:#fbf7ee;
-  --shadow:0 14px 38px rgba(66,49,29,.09);
-}
 body { color:var(--ink); background:#f7f1e5; }
 .site-header { background:#f8f3e9; border-bottom-color:#e2d7c5; }
 .brand,h1,h2,h3,.hero-copy h1,.section-heading h2,.mission-section h2,
@@ -2055,14 +2042,12 @@ input,textarea,select { accent-color:#68734b; }
 :root[data-pcm-mode="dark"] .delete-account-form { background:#2a2020;border-color:#74443d; }
 :root[data-pcm-mode="dark"] .delete-account-form input { background:#111827;color:#f3f4f6;border-color:#6b4b45; }
 .form-note { background:#eee7d8;color:#6c6253; }
-:root { --theme-border:#cfc3ad; }
 .stories-hero { background:linear-gradient(135deg,#465238,#707b52)!important;color:#fbf7ee; }
 .stories-hero .eyebrow { color:#e3d6b6!important; }
 .stories-hero > p:not(.eyebrow) { color:#f0e7d7!important; }
 .stories-empty { border-color:rgba(104,115,75,.35);background:#fbf7ee; }
 
 /* READABILITY AND CONTRAST CLEANUP */
-:root { --ink:#302a22; --muted:#655b4e; --line:#d8cbb7; --theme-border:#cfc3ad; }
 body { color:var(--ink); }
 .site-header .navigation a:not(.nav-signin) { color:#40382d; }
 .site-header .navigation a:not(.nav-signin):hover,.site-header .navigation a[aria-current="page"]:not(.nav-signin) { color:#465238; }
