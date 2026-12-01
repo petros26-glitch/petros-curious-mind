@@ -42,17 +42,34 @@ jobs:
       - name: Commit generated pages when changed
         id: commit
         run: |
-          git add -A -- stories sitemap.xml
-          if git diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "Static story pages and sitemap are already up to date."
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Generate static story preview pages"
-          git push
-          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+          # Rebase the generated output on the latest main branch. Retry if
+          # another website edit lands between fetch and push.
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            node scripts/generate-story-pages.mjs
+            git add -A -- stories sitemap.xml
+
+            if git diff --cached --quiet; then
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              echo "Static story pages and sitemap are already up to date."
+              exit 0
+            fi
+
+            git commit -m "Generate static story preview pages"
+            if git push origin HEAD:main; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+
+            echo "Push attempt $attempt failed because main changed; retrying from latest main."
+          done
+
+          echo "Unable to publish generated pages after 3 attempts."
+          exit 1
 
       - name: Check whether Google Search Console credentials are configured
         if: steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
