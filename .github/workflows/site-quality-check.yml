@@ -236,7 +236,7 @@ jobs:
               "generated story pages do not inject genre labels": '<p class="eyebrow">Folklore</p>' not in generator,
               "mobile compact header controls are styled": "@media(max-width:380px)" in css and ".personalise-trigger::before" in css,
               "broken cover images have a shared fallback": "const addImageFallback" in content and "story-detail-placeholder" in content and "addImageFallback(cover)" in content,
-              "story detail fallback runs after article markup": re.search(r"`;\\s*wireDetailImageFallback\\(\\);", content) is not None,
+              "story detail fallback runs after article markup": re.search(r"`;\s*wireDetailImageFallback\(\);", content) is not None,
           }
           failed = [name for name, passed in required.items() if not passed]
           if failed:
