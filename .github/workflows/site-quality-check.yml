@@ -207,7 +207,7 @@ jobs:
           content = Path("js/content.js").read_text(encoding="utf-8")
           generator = Path("scripts/generate-story-pages.mjs").read_text(encoding="utf-8")
           index = Path("index.html").read_text(encoding="utf-8")
-          expected_css = "css/style.css?v=ui-cleanup-20261201-final2"
+          expected_css = "css/style.css?v=ui-cleanup-20261201-final3"
 
           pages = sorted(path for path in Path(".").rglob("*.html") if ".git" not in path.parts and "node_modules" not in path.parts)
           missing_version = [str(path) for path in pages if expected_css not in path.read_text(encoding="utf-8")]
