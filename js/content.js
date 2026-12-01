@@ -242,7 +242,7 @@
     likeButton.addEventListener("click", async () => {
       const { data: { user } } = await c.auth.getUser();
       if (!user) {
-        likeMessage.innerHTML = 'Please <a href="signin.html">sign in</a> or <a href="signup.html">create a free account</a> to like this story.';
+        likeMessage.innerHTML = 'Please <a href="/signin.html">sign in</a> or <a href="/signup.html">create a free account</a> to like this story.';
         return;
       }
       const { data: existing } = await c.from("likes").select("id").eq("story_id", story.id).eq("user_id", user.id).maybeSingle();
@@ -265,7 +265,7 @@
         const { data: { user } } = await c.auth.getUser();
         const msg = document.getElementById("commentMessage");
         if (!user) {
-          msg.innerHTML = 'Please <a href="signin.html">sign in</a> or <a href="signup.html">create a free account</a> before leaving a comment.';
+          msg.innerHTML = 'Please <a href="/signin.html">sign in</a> or <a href="/signup.html">create a free account</a> before leaving a comment.';
           return;
         }
         const input = document.getElementById("commentContent");
@@ -295,7 +295,7 @@
       saveButton.addEventListener("click", async () => {
         const { data: { user } } = await c.auth.getUser();
         if (!user) {
-          saveMessage.innerHTML = 'Please <a href="signin.html">sign in</a> or <a href="signup.html">create a free account</a> to save this story.';
+          saveMessage.innerHTML = 'Please <a href="/signin.html">sign in</a> or <a href="/signup.html">create a free account</a> to save this story.';
           return;
         }
         const { data: existing } = await c.from("saved_stories").select("story_id")
