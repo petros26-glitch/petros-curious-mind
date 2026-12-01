@@ -243,7 +243,7 @@
       breadcrumbCurrent.setAttribute("aria-current", "page");
     }
     root.innerHTML = `
-      ${image ? `<img class="story-detail-image" src="${escapeHtml(image)}" alt="${escapeHtml(story.title)}">` : ""}
+      ${image ? `<img class="story-detail-image" src="${escapeHtml(image)}" alt="${escapeHtml(story.title)}">` : '<div class="story-art story-detail-placeholder" aria-hidden="true">✧</div>'}
       <h1>${escapeHtml(story.title)}</h1>
       ${story.excerpt ? `<p class="story-detail-excerpt">${escapeHtml(story.excerpt)}</p>` : ""}
       <div class="story-detail-meta">Published ${story.published_at ? new Date(story.published_at).toLocaleDateString() : ""}</div>
