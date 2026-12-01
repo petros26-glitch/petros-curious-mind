@@ -200,29 +200,26 @@
     const c = client();
     const root = document.getElementById("storyDetail");
     if (!root) return;
-    if (!c) {
-      root.textContent = "The story service is unavailable right now. Please refresh and try again.";
-      return;
-    }
+    // Generated story pages already contain the complete published article.
+    // Keep that server-rendered content visible if the live API is unavailable.
+    if (!c) return;
     const params = new URLSearchParams(location.search);
     const id = params.get("id");
     const slug = params.get("slug") || root.dataset.storySlug;
-    if (!id && !slug) {
-      root.textContent = "This story link is incomplete.";
-      return;
-    }
+    if (!id && !slug) return;
     const { data: story, error } = await c.from("stories")
       .select("id,title,slug,excerpt,content,image_path,views,published_at")
       .eq("published", true).is("deleted_at", null).eq(slug ? "slug" : "id", slug || id).maybeSingle();
-    if (error || !story) {
-      root.textContent = "This story could not be found or is no longer available.";
-      return;
-    }
+    if (error || !story) return;
     const image = imageUrl(story.image_path);
     const pageUrl = window.location.href;
     document.title = story.title + " | Petros Curious Mind";
-    const description = (story.excerpt || story.content || "Read this folklore story at Petros Curious Mind.")
-      .replace(/\s+/g, " ").trim().slice(0, 300);
+    const rawDescription = (story.excerpt || story.content || "Read this folklore story at Petros Curious Mind.")
+      .replace(/\s+/g, " ").trim();
+    const sentenceEnd = rawDescription.slice(0, 160).search(/[.!?](?:\s|$)/);
+    const description = rawDescription.length <= 160 ? rawDescription :
+      (sentenceEnd >= 85 ? rawDescription.slice(0, sentenceEnd + 1) :
+        rawDescription.slice(0, 159).replace(/\s+\S*$/, "") + "…");
     const descriptionMeta = document.head.querySelector('meta[name="description"]');
     if (descriptionMeta) descriptionMeta.content = description;
     let canonical = document.head.querySelector('link[rel="canonical"]');
@@ -232,22 +229,11 @@
       document.head.appendChild(canonical);
     }
     canonical.href = pageUrl;
-    let structuredData = document.getElementById("storyStructuredData");
-    if (!structuredData) {
-      structuredData = document.createElement("script");
-      structuredData.id = "storyStructuredData";
-      structuredData.type = "application/ld+json";
-      document.head.appendChild(structuredData);
+    const breadcrumbCurrent = document.querySelector("[data-breadcrumb-current]");
+    if (breadcrumbCurrent) {
+      breadcrumbCurrent.textContent = story.title;
+      breadcrumbCurrent.setAttribute("aria-current", "page");
     }
-    structuredData.textContent = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "Article",
-      "headline": story.title,
-      "description": description,
-      "datePublished": story.published_at || undefined,
-      "mainEntityOfPage": { "@type": "WebPage", "@id": pageUrl },
-      "publisher": { "@type": "Organization", "name": "Petros Curious Mind", "url": "https://petroscuriousmind.name.ng/" }
-    });
     root.innerHTML = `
       ${image ? `<img class="story-detail-image" src="${escapeHtml(image)}" alt="${escapeHtml(story.title)}">` : ""}
       <p class="eyebrow">Folklore</p>
