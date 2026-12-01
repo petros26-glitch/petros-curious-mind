@@ -54,8 +54,21 @@ jobs:
           git push
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
+      - name: Check whether Google Search Console credentials are configured
+        if: steps.commit.outputs.changed == 'true'
+        id: gsc_credentials
+        env:
+          GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -n "$GSC_SERVICE_ACCOUNT_JSON" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Google Search Console submission is not enabled yet; add the GSC_SERVICE_ACCOUNT_JSON repository secret."
+          fi
+
       - name: Authenticate with Google Search Console
-        if: steps.commit.outputs.changed == 'true' && vars.GSC_AUTOMATION_ENABLED == 'true'
+        if: steps.gsc_credentials.outputs.enabled == 'true'
         id: google_auth
         uses: google-github-actions/auth@v2
         with:
@@ -63,7 +76,7 @@ jobs:
           token_format: access_token
 
       - name: Submit updated sitemap to Google Search Console
-        if: steps.commit.outputs.changed == 'true' && vars.GSC_AUTOMATION_ENABLED == 'true'
+        if: steps.gsc_credentials.outputs.enabled == 'true'
         env:
           GOOGLE_ACCESS_TOKEN: ${{ steps.google_auth.outputs.access_token }}
         run: |
