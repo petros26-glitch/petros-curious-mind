@@ -38,7 +38,7 @@ const setMeta = (html, attribute, name, value) => {
   if (!pattern.test(html)) throw new Error("Missing metadata placeholder: " + name);
   return html.replace(pattern, "<meta " + attribute + "=\"" + name + "\" content=\"" + escaped + "\">");
 };
-const metaDescription = (value) => { const text = plainText(value) || "Read this folklore story at Petros Curious Mind."; const limit = 160; if (text.length <= limit) return text; const end = text.slice(0, limit).search(/[.!?](?:\\s|$)/); if (end >= 85) return text.slice(0, end + 1); return text.slice(0, limit - 1).replace(/\\s+\\S*$/, "") + "…"; };
+const metaDescription = (value) => { const text = plainText(value) || "Read this folklore story at Petros Curious Mind."; const limit = 160; if (text.length <= limit) return text; const end = text.slice(0, limit).search(/[.!?](?:\s|$)/); if (end >= 85) return text.slice(0, end + 1); return text.slice(0, limit - 1).replace(/\s+\S*$/, "") + "…"; };
 const xmlEscape = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
