@@ -47,19 +47,24 @@
     }
     async function loadStories() {
       const publishedTarget = document.getElementById("adminPublishedStories");
+      const upcomingTarget = document.getElementById("adminUpcomingStories");
       const draftTarget = document.getElementById("adminDraftStories");
       publishedTarget.textContent = "Loading published stories…";
-      draftTarget.textContent = "Loading unpublished stories…";
-      const { data, error } = await c.from("stories").select("id,title,slug,published,featured,created_at,published_at")
+      upcomingTarget.textContent = "Loading upcoming stories…";
+      draftTarget.textContent = "Loading draft stories…";
+      const { data, error } = await c.from("stories").select("id,title,slug,published,upcoming,featured,created_at,published_at")
         .is("deleted_at", null).order("created_at", { ascending: false });
       if (error) {
         publishedTarget.textContent = error.message;
+        upcomingTarget.textContent = "Stories could not be loaded.";
         draftTarget.textContent = "Stories could not be loaded.";
         return;
       }
       const publishedStories = (data || []).filter((story) => story.published);
-      const draftStories = (data || []).filter((story) => !story.published);
+      const upcomingStories = (data || []).filter((story) => !story.published && story.upcoming);
+      const draftStories = (data || []).filter((story) => !story.published && !story.upcoming);
       document.getElementById("publishedStoryCount").textContent = publishedStories.length;
+      document.getElementById("upcomingStoryCount").textContent = upcomingStories.length;
       document.getElementById("draftStoryCount").textContent = draftStories.length;
       const renderStoryRows = (target, stories, emptyMessage) => {
         target.innerHTML = "";
@@ -69,21 +74,23 @@
           const details = document.createElement("div");
           const title = document.createElement("strong"); title.textContent = story.title;
           const meta = document.createElement("small");
-          meta.textContent = (story.published ? "Published" : "Unpublished draft") +
-            (story.featured ? " · Selected for Popular Stories" : "");
+          const status = story.published ? "Published" : story.upcoming ? "Upcoming" : "Draft";
+          meta.textContent = status + (story.featured ? " · Selected for Popular Stories" : "");
           details.append(title, meta);
           const actions = document.createElement("div"); actions.className = "admin-actions";
-          actions.append(
-            makeButton("Edit", () => fillStoryForm(story.id)),
-            makeButton(story.featured ? "Remove from Popular" : "Add to Popular", () => togglePopular(story), "button button-outline"),
-            makeButton(story.published ? "Unpublish" : "Publish", () => togglePublish(story), "button button-outline"),
-            makeButton("Move to Trash", () => deleteStory(story), "button button-danger")
-          );
+          actions.append(makeButton("Edit", () => fillStoryForm(story.id)));
+          if (story.published) actions.append(makeButton("Move to Upcoming", () => setStoryStatus(story, "upcoming")));
+          else if (story.upcoming) actions.append(makeButton("Publish", () => setStoryStatus(story, "published")));
+          else actions.append(makeButton("Mark Upcoming", () => setStoryStatus(story, "upcoming")));
+          if (story.published || story.upcoming) actions.append(makeButton("Move to Draft", () => setStoryStatus(story, "draft")));
+          if (story.published) actions.append(makeButton(story.featured ? "Remove from Popular" : "Add to Popular", () => togglePopular(story), "button button-outline"));
+          actions.append(makeButton("Move to Trash", () => deleteStory(story), "button button-danger"));
           row.append(details, actions); target.appendChild(row);
         });
       };
       renderStoryRows(publishedTarget, publishedStories, "No published stories yet.");
-      renderStoryRows(draftTarget, draftStories, "No unpublished drafts. New drafts will appear here.");
+      renderStoryRows(upcomingTarget, upcomingStories, "No upcoming stories yet. Mark a draft as Upcoming to show its preview to readers.");
+      renderStoryRows(draftTarget, draftStories, "No drafts yet. New stories saved as Draft will appear here.");
     }
     async function fillStoryForm(id) {
       const { data, error } = await c.from("stories").select("*").eq("id", id).single();
@@ -94,7 +101,7 @@
       document.getElementById("storyContent").value = data.content;
       document.getElementById("storyImageUrl").value = /^https?:\/\//i.test(data.image_path || "") ? data.image_path : "";
       document.getElementById("storyFeatured").checked = data.featured;
-      document.getElementById("storyPublished").checked = data.published;
+      document.getElementById("storyStatus").value = data.published ? "published" : data.upcoming ? "upcoming" : "draft";
       document.getElementById("storyFormHeading").textContent = "Editing: " + data.title;
       document.getElementById("storySubmitButton").textContent = "Save Changes";
       document.getElementById("cancelStoryEdit").hidden = false;
@@ -229,19 +236,22 @@
       if (error) throw error;
       return data;
     }
-    async function togglePublish(story) {
-      const next = !story.published;
-      const nextPublishedAt = story.published_at || (next ? new Date().toISOString() : null);
-      const { error } = await c.from("stories").update({ published: next, published_at: nextPublishedAt, updated_at: new Date().toISOString() }).eq("id", story.id);
-      if (error) return alert(error.message);
-      let buildMessage = next ? "Story published." : "Story unpublished.";
-      try {
-        await requestStoryPageBuild();
-        buildMessage += " Static story pages are being refreshed now.";
-      } catch (buildError) {
-        buildMessage += " The page refresh could not be started automatically: " + (buildError.message || "Unknown error");
+    async function setStoryStatus(story, status) {
+      const nextPublished = status === "published";
+      const nextUpcoming = status === "upcoming";
+      const wasPublic = Boolean(story.published);
+      const nextPublishedAt = story.published_at || (nextPublished ? new Date().toISOString() : null);
+      const { error } = await c.from("stories").update({
+        published: nextPublished, upcoming: nextUpcoming, published_at: nextPublishedAt,
+        updated_at: new Date().toISOString()
+      }).eq("id", story.id).is("deleted_at", null);
+      if (error) return alert("Story status could not be changed: " + error.message);
+      let message = status === "published" ? "Story published." : status === "upcoming" ? "Story moved to Upcoming." : "Story moved to Draft.";
+      if (wasPublic || nextPublished) {
+        try { await requestStoryPageBuild(); message += " Public story pages and the sitemap are refreshing."; }
+        catch (buildError) { message += " The static page refresh could not be started: " + (buildError.message || "Unknown error"); }
       }
-      alert(buildMessage);
+      alert(message);
       await Promise.all([loadStories(), loadOverview()]);
     }
     async function deleteStory(story) {
@@ -323,7 +333,9 @@
       const excerpt = document.getElementById("storyExcerpt").value.trim();
       const content = document.getElementById("storyContent").value.trim();
       const featured = document.getElementById("storyFeatured").checked;
-      const published = document.getElementById("storyPublished").checked;
+      const status = document.getElementById("storyStatus").value;
+      const published = status === "published";
+      const upcoming = status === "upcoming";
       if (!title || !content) return setStatus("storyMessage", "Title and story content are required.", true);
       const { data: { user: currentUser } } = await c.auth.getUser();
       let existingStory = null;
@@ -334,7 +346,7 @@
       }
       const baseSlug = slugify(title) || "story";
       const firstPublishedAt = existingStory?.published_at || (published ? new Date().toISOString() : null);
-      const payload = { title, slug: baseSlug + "-" + (id ? id.slice(0, 6) : crypto.randomUUID().slice(0, 6)), excerpt, content, featured, published, published_at: firstPublishedAt, updated_at: new Date().toISOString() };
+      const payload = { title, slug: baseSlug + "-" + (id ? id.slice(0, 6) : crypto.randomUUID().slice(0, 6)), excerpt, content, featured, published, upcoming, published_at: firstPublishedAt, updated_at: new Date().toISOString() };
       const imageUrl = document.getElementById("storyImageUrl").value.trim();
       if (imageUrl) {
         let parsedImageUrl;
