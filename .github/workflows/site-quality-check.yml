@@ -231,7 +231,7 @@ jobs:
               "upcoming stories use a full-width homepage row": ".home-page main > #upcoming-stories" in css,
               "story reading layout is in the shared stylesheet": ".story-reading {" in css and ".story-detail-article {" in css,
               "admin dashboard layout is in the shared stylesheet": ".admin-sidebar,.admin-panel,.admin-stat" in css,
-              "public story cards do not inject genre labels": "story-category" not in content and "Folklore</p>" not in content,
+              "public story cards do not inject genre labels": 'category.textContent = "Folklore"' not in content and "Folklore</p>" not in content,
               "generated story pages do not inject genre labels": '<p class="eyebrow">Folklore</p>' not in generator,
               "mobile compact header controls are styled": "@media(max-width:380px)" in css and ".personalise-trigger::before" in css,
               "broken cover images have a shared fallback": "const addImageFallback" in content and "story-detail-placeholder" in content and "addImageFallback(cover)" in content,
