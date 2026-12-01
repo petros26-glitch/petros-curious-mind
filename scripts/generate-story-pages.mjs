@@ -106,16 +106,15 @@ for (const item of stories) {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
   }) : "";
   const article = [
-    '<article id="storyDetail" data-story-slug="' + escapeHtml(item.slug) + '" data-story-id="' + escapeHtml(item.id) + '" style="margin-top:25px">',
+    '<article id="storyDetail" class="story-detail-article" data-story-slug="' + escapeHtml(item.slug) + '" data-story-id="' + escapeHtml(item.id) + '">',
     cover !== logoUrl ? '<img class="story-detail-image" src="' + escapeHtml(cover) + '" alt="' + escapeHtml(title) + '">' : "",
-    "<p class=\"eyebrow\">Folklore</p>",
     "<h1>" + escapeHtml(title) + "</h1>",
     item.excerpt ? '<p class="story-detail-excerpt">' + escapeHtml(item.excerpt) + "</p>" : "",
     '<div class="story-detail-meta">Published ' + escapeHtml(publishedDate) + "</div>",
     '<div class="story-detail-content">' + escapeHtml(item.content).replace(/\r?\n/g, "<br>") + "</div>",
     "</article>"
   ].filter(Boolean).join("\n");
-  const placeholder = /<article id="storyDetail" style="margin-top:25px">[\s\S]*?<\/article>/i;
+  const placeholder = /<article id="storyDetail"[^>]*>[\s\S]*?<\/article>/i;
   if (!placeholder.test(html)) throw new Error("Could not locate the story content placeholder in story.html.");
   html = html.replace(placeholder, article);
   // Generated pages live one directory below the site root, so keep site assets and navigation root-relative.
