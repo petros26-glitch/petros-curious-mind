@@ -197,5 +197,51 @@ jobs:
           print(f"Passed {len(checks)} SEO regression checks.")
           PY
 
+      - name: Check shared UI styling and responsive layout
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          css = Path("css/style.css").read_text(encoding="utf-8")
+          content = Path("js/content.js").read_text(encoding="utf-8")
+          generator = Path("scripts/generate-story-pages.mjs").read_text(encoding="utf-8")
+          index = Path("index.html").read_text(encoding="utf-8")
+          expected_css = "css/style.css?v=ui-cleanup-20261201"
+
+          pages = sorted(path for path in Path(".").rglob("*.html") if ".git" not in path.parts and "node_modules" not in path.parts)
+          missing_version = [str(path) for path in pages if expected_css not in path.read_text(encoding="utf-8")]
+          if missing_version:
+              raise SystemExit("Pages missing the shared stylesheet version: " + ", ".join(missing_version))
+
+          inline_style_pages = ["stories.html", "story.html", "admin.html"]
+          for page in inline_style_pages:
+              html = Path(page).read_text(encoding="utf-8")
+              if "<style" in html.lower() or " style=" in html.lower():
+                  raise SystemExit(f"{page} still contains page-specific inline styling")
+
+          generated = list(Path("stories").glob("*/index.html"))
+          for page in generated:
+              html = page.read_text(encoding="utf-8")
+              if "<style" in html.lower() or 'style="margin-top:25px"' in html:
+                  raise SystemExit(f"{page} contains duplicated story-template styling")
+
+          required = {
+              "homepage introduction has a stable layout hook": 'id="home-introduction"' in index,
+              "homepage search and introduction span the grid": ".home-page main > .story-search-section" in css and ".home-page main > #home-introduction" in css,
+              "upcoming stories use a full-width homepage row": ".home-page main > #upcoming-stories" in css,
+              "story reading layout is in the shared stylesheet": ".story-reading {" in css and ".story-detail-article {" in css,
+              "admin dashboard layout is in the shared stylesheet": ".admin-sidebar,.admin-panel,.admin-stat" in css,
+              "public story cards do not inject genre labels": "story-category" not in content,
+              "generated story pages do not inject genre labels": '<p class="eyebrow">Folklore</p>' not in generator,
+              "mobile compact header controls are styled": "@media(max-width:380px)" in css and ".personalise-trigger::before" in css,
+          }
+          failed = [name for name, passed in required.items() if not passed]
+          if failed:
+              raise SystemExit("UI regression checks failed: " + ", ".join(failed))
+          if css.count("{") != css.count("}"):
+              raise SystemExit("Shared stylesheet has unbalanced CSS braces")
+          print(f"Passed {len(required)} UI regression checks across {len(pages)} HTML pages and {len(generated)} generated story pages.")
+          PY
+
       - name: Check patch whitespace
         run: git diff --check
