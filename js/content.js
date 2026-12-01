@@ -86,6 +86,39 @@
     article.appendChild(content);
     return article;
   };
+  const upcomingCard = (story, eager = false) => {
+    const article = document.createElement("article");
+    article.className = "story-card upcoming-story-card";
+    const image = imageUrl(story.image_path);
+    if (image) {
+      const cover = document.createElement("img");
+      cover.className = "story-image";
+      cover.src = image;
+      cover.alt = story.title || "Upcoming story cover";
+      cover.loading = eager ? "eager" : "lazy";
+      cover.decoding = "async";
+      cover.referrerPolicy = "no-referrer";
+      article.appendChild(cover);
+    } else {
+      const placeholder = document.createElement("div");
+      placeholder.className = "story-art";
+      placeholder.setAttribute("aria-hidden", "true");
+      placeholder.textContent = "✧";
+      article.appendChild(placeholder);
+    }
+    const content = document.createElement("div");
+    content.className = "story-card-content";
+    const category = document.createElement("span");
+    category.className = "story-category";
+    category.textContent = "Coming Soon";
+    const heading = document.createElement("h3");
+    heading.textContent = story.title || "Upcoming story";
+    const description = document.createElement("p");
+    description.textContent = compactDescription(story.excerpt);
+    content.append(category, heading, description);
+    article.appendChild(content);
+    return article;
+  };
   const showEmpty = (target, message) => {
     target.innerHTML = "";
     const p = document.createElement("p");
@@ -128,15 +161,19 @@
   async function loadPublicStories() {
     const c = client();
     if (!c) {
-      ["recentStoriesGrid", "popularStoriesGrid", "storiesGrid", "storySearchResults"].forEach((id) => {
+      ["recentStoriesGrid", "popularStoriesGrid", "upcomingStoriesGrid", "storiesGrid", "storySearchResults"].forEach((id) => {
         const target = document.getElementById(id);
         if (target) showEmpty(target, "The story service is unavailable right now. Please refresh and try again.");
       });
       return;
     }
     const fields = "id,title,slug,excerpt,content,image_path,featured,views,likes_count,created_at,published_at";
-    const { data, error } = await c.from("stories").select(fields).eq("published", true).is("deleted_at", null)
-      .order("published_at", { ascending: false });
+    const [{ data, error }, { data: upcomingStories, error: upcomingError }] = await Promise.all([
+      c.from("stories").select(fields).eq("published", true).is("deleted_at", null)
+        .order("published_at", { ascending: false }),
+      c.from("upcoming_story_teasers").select("id,title,excerpt,image_path,created_at")
+        .order("created_at", { ascending: false })
+    ]);
     if (error) {
       ["recentStoriesGrid", "popularStoriesGrid", "storiesGrid", "storySearchResults"].forEach((id) => {
         const target = document.getElementById(id);
@@ -145,6 +182,13 @@
       return;
     }
     const stories = data || [];
+    const upcomingTarget = document.getElementById("upcomingStoriesGrid");
+    if (upcomingTarget) {
+      upcomingTarget.innerHTML = "";
+      if (upcomingError) showEmpty(upcomingTarget, "Upcoming stories could not be loaded right now.");
+      else if (!upcomingStories || !upcomingStories.length) showEmpty(upcomingTarget, "New story previews will appear here soon.");
+      else upcomingStories.forEach((story, index) => upcomingTarget.appendChild(upcomingCard(story, index < 3)));
+    }
     renderGrid(document.getElementById("recentStoriesGrid"), stories.slice(0, 3), "New stories will appear here as they are added.");
     renderGrid(document.getElementById("popularStoriesGrid"), stories.filter((story) => story.featured).slice(0, 3),
       "Popular stories will appear here. The administrator can select them from the dashboard.");
