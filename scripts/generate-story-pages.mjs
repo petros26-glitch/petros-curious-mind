@@ -38,6 +38,7 @@ const setMeta = (html, attribute, name, value) => {
   if (!pattern.test(html)) throw new Error("Missing metadata placeholder: " + name);
   return html.replace(pattern, "<meta " + attribute + "=\"" + name + "\" content=\"" + escaped + "\">");
 };
+const metaDescription = (value) => { const text = plainText(value) || "Read this folklore story at Petros Curious Mind."; const limit = 160; if (text.length <= limit) return text; const end = text.slice(0, limit).search(/[.!?](?:\\s|$)/); if (end >= 85) return text.slice(0, end + 1); return text.slice(0, limit - 1).replace(/\\s+\\S*$/, "") + "…"; };
 const xmlEscape = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
@@ -59,7 +60,7 @@ const sitemapEntries = [
 for (const item of stories) {
   if (!item.slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)) throw new Error("Invalid published story slug: " + String(item.slug));
   const title = plainText(item.title);
-  const description = (plainText(item.excerpt) || plainText(item.content) || "Read this folklore story at Petros Curious Mind.").slice(0, 300);
+  const description = metaDescription(item.excerpt || item.content);
   const cover = imageUrl(item.image_path);
   const socialCover = socialImageUrl(cover);
   const pageUrl = base + "/stories/" + item.slug + "/";
@@ -97,9 +98,9 @@ for (const item of stories) {
       "logo": { "@type": "ImageObject", "url": logoUrl }
     }
   };
-  html = html.replace("</head>", '<script type="application/ld+json">' +
-    JSON.stringify(structuredData).replace(/</g, "\\u003c") +
-    "</script>\n</head>");
+  const breadcrumbData = {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":base+"/"},{"@type":"ListItem","position":2,"name":"Stories","item":base+"/stories.html"},{"@type":"ListItem","position":3,"name":title,"item":pageUrl}]};
+  html = html.replace("</head>", '<script type="application/ld+json">' + JSON.stringify(structuredData).replace(/</g, "\\u003c") + '</script>\n<script type="application/ld+json">' + JSON.stringify(breadcrumbData).replace(/</g, "\\u003c") + "</script>\n</head>");
+  html = html.replace('<span data-breadcrumb-current>Story</span>', '<span aria-current="page">' + escapeHtml(title) + '</span>');
 
   const publishedDate = item.published_at ? new Date(item.published_at).toLocaleDateString("en-GB", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
