@@ -207,7 +207,7 @@ jobs:
           content = Path("js/content.js").read_text(encoding="utf-8")
           generator = Path("scripts/generate-story-pages.mjs").read_text(encoding="utf-8")
           index = Path("index.html").read_text(encoding="utf-8")
-          expected_css = "css/style.css?v=ui-cleanup-20261201-final3"
+          expected_css = "css/style.css?v=ui-cleanup-20261201-final4"
 
           pages = sorted(path for path in Path(".").rglob("*.html") if ".git" not in path.parts and "node_modules" not in path.parts)
           missing_version = [str(path) for path in pages if expected_css not in path.read_text(encoding="utf-8")]
@@ -238,6 +238,8 @@ jobs:
               "broken cover images have a shared fallback": "const addImageFallback" in content and "story-detail-placeholder" in content and "addImageFallback(cover)" in content,
               "story detail fallback runs after article markup": re.search(r"`;\s*wireDetailImageFallback\(\);", content) is not None,
               "story pages show a fallback when no cover exists": "story-art story-detail-placeholder" in content and "story-art story-detail-placeholder" in generator,
+              "cookie settings control does not float over page content": ".cookie-manage-button" in css and "position:static" in css,
+              "mobile hero artwork is compact": "@media(max-width:560px)" in css and "height:230px" in css,
           }
           failed = [name for name, passed in required.items() if not passed]
           if failed:
