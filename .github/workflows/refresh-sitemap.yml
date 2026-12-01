@@ -55,7 +55,7 @@ jobs:
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Check whether Google Search Console credentials are configured
-        if: steps.commit.outputs.changed == 'true'
+        if: steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
         id: gsc_credentials
         env:
           GSC_SERVICE_ACCOUNT_JSON: ${{ secrets.GSC_SERVICE_ACCOUNT_JSON }}
@@ -68,7 +68,7 @@ jobs:
           fi
 
       - name: Authenticate with Google Search Console
-        if: steps.gsc_credentials.outputs.enabled == 'true'
+        if: steps.gsc_credentials.outputs.enabled == 'true' && (steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch')
         id: google_auth
         uses: google-github-actions/auth@v2
         with:
@@ -76,7 +76,7 @@ jobs:
           token_format: access_token
 
       - name: Submit updated sitemap to Google Search Console
-        if: steps.gsc_credentials.outputs.enabled == 'true'
+        if: steps.gsc_credentials.outputs.enabled == 'true' && (steps.commit.outputs.changed == 'true' || github.event_name == 'workflow_dispatch')
         env:
           GOOGLE_ACCESS_TOKEN: ${{ steps.google_auth.outputs.access_token }}
         run: |
