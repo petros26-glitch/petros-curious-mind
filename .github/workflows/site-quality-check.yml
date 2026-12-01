@@ -201,12 +201,13 @@ jobs:
         run: |
           python3 <<'PY'
           from pathlib import Path
+          import re
 
           css = Path("css/style.css").read_text(encoding="utf-8")
           content = Path("js/content.js").read_text(encoding="utf-8")
           generator = Path("scripts/generate-story-pages.mjs").read_text(encoding="utf-8")
           index = Path("index.html").read_text(encoding="utf-8")
-          expected_css = "css/style.css?v=ui-cleanup-20261201"
+          expected_css = "css/style.css?v=ui-cleanup-20261201-final"
 
           pages = sorted(path for path in Path(".").rglob("*.html") if ".git" not in path.parts and "node_modules" not in path.parts)
           missing_version = [str(path) for path in pages if expected_css not in path.read_text(encoding="utf-8")]
@@ -235,6 +236,7 @@ jobs:
               "generated story pages do not inject genre labels": '<p class="eyebrow">Folklore</p>' not in generator,
               "mobile compact header controls are styled": "@media(max-width:380px)" in css and ".personalise-trigger::before" in css,
               "broken cover images have a shared fallback": "const addImageFallback" in content and "story-detail-placeholder" in content and "addImageFallback(cover)" in content,
+              "story detail fallback runs after article markup": re.search(r"`;\\s*wireDetailImageFallback\\(\\);", content) is not None,
           }
           failed = [name for name, passed in required.items() if not passed]
           if failed:
