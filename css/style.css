@@ -2025,16 +2025,12 @@ a:focus-visible,button:focus-visible { outline-color:#bd9254; }
 
 
 /* FINAL FOLKLORE PALETTE CONSISTENCY */
-.story-card .story-category,
-.story-card .eyebrow,
 .story-card .read-story,
 .story-card .read-story:hover,
 .value-card a,
 .text-link,
 .category.active { color:#68734b; }
 .story-card .read-story:hover { color:#465238; }
-.story-card .story-category,
-.story-card .eyebrow { color:#68734b; }
 .story-card .story-image,
 .story-card > img { background:#e9dfcc; }
 .button-outline { color:#465238; border-color:#cfc3ad; }
@@ -2062,7 +2058,7 @@ input,textarea,select { accent-color:#68734b; }
 :root { --theme-border:#cfc3ad; }
 .stories-hero { background:linear-gradient(135deg,#465238,#707b52)!important;color:#fbf7ee; }
 .stories-hero .eyebrow { color:#e3d6b6!important; }
-.stories-hero p:last-child { color:#f0e7d7!important; }
+.stories-hero > p:not(.eyebrow) { color:#f0e7d7!important; }
 .stories-empty { border-color:rgba(104,115,75,.35);background:#fbf7ee; }
 .story-reading { color:#342d24; }
 .story-detail-excerpt,.story-detail-meta { color:#766b5c; }
