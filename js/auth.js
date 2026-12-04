@@ -22,7 +22,7 @@
     if (!/[A-Z]/.test(password)) return "Add at least one uppercase letter (A–Z).";
     if (!/[a-z]/.test(password)) return "Add at least one lowercase letter (a–z).";
     if (!/[0-9]/.test(password)) return "Add at least one number (0–9).";
-    if (!Array.from(password).some((character) => !/[A-Za-z0-9]/.test(character) && !/\\s/.test(character))) {
+    if (!Array.from(password).some((character) => !/[A-Za-z0-9]/.test(character) && !/\s/.test(character))) {
       return "Add at least one symbol, such as !, @, # or $.";
     }
     return "";
