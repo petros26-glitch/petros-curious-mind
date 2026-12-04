@@ -249,5 +249,33 @@ jobs:
           print(f"Passed {len(required)} UI regression checks across {len(pages)} HTML pages and {len(generated)} generated story pages.")
           PY
 
+      - name: Check password security rules and existing-account compatibility
+        run: |
+          node --check js/auth.js
+          python3 <<'PY'
+          from pathlib import Path
+
+          auth = Path("js/auth.js").read_text(encoding="utf-8")
+          signup = Path("signup.html").read_text(encoding="utf-8")
+          signin = Path("signin.html").read_text(encoding="utf-8")
+          change = Path("change-password.html").read_text(encoding="utf-8")
+          reset = Path("reset-password.html").read_text(encoding="utf-8")
+
+          checks = {
+              "new signups validate password strength": "passwordStrengthError(password)" in auth,
+              "password changes validate new password strength": "passwordStrengthError(newPassword)" in auth,
+              "signup enforces an eight-character minimum": 'minlength="8"' in signup,
+              "change-password flow enforces new password strength": "passwordStrengthError(newPassword)" in auth and 'id="new-password"' in change,
+              "reset-password flow validates all strength rules": "Add at least one uppercase letter" in reset and "Add at least one symbol" in reset,
+              "sign-in does not reject existing weaker passwords": "passwordStrengthError(password)" not in auth[auth.find('const signInForm = document.getElementById("signinForm")'):auth.find('const profileForm = document.getElementById("profile-form")')],
+              "existing users are not forced to reset or rotate passwords": "updateUser({ password" in auth and "signInWithPassword({ email, password })" in auth,
+              "sign-in form remains a normal current-password form": 'autocomplete="current-password"' in signin,
+          }
+          failed = [name for name, passed in checks.items() if not passed]
+          if failed:
+              raise SystemExit("Password security checks failed: " + ", ".join(failed))
+          print(f"Passed {len(checks)} password security and compatibility checks.")
+          PY
+
       - name: Check patch whitespace
         run: git diff --check
