@@ -59,13 +59,13 @@
   const card = (story, eager = false) => {
     const article = document.createElement("article");
     article.className = "story-card";
-    const image = resizeBloggerImage(imageUrl(story.image_path), 800);
+    const image = resizeBloggerImage(imageUrl(story.image_path), 480);
     const shortDescription = compactDescription(story.excerpt);
     if (image) {
       const cover = document.createElement("img");
       cover.className = "story-image";
-      cover.width = 800;
-      cover.height = 600;
+      cover.width = 480;
+      cover.height = 360;
       cover.src = image;
       cover.alt = story.title || "Story cover";
       cover.loading = eager ? "eager" : "lazy";
@@ -160,7 +160,7 @@
     if (!target) return;
     target.innerHTML = "";
     if (!stories.length) return showEmpty(target, emptyMessage);
-    stories.forEach((story, index) => target.appendChild(card(story, index < 3)));
+    stories.forEach((story, index) => target.appendChild(card(story, index === 0)));
   }
   function wireSearch(stories) {
     const input = document.getElementById("storySearchInput");
@@ -208,7 +208,7 @@
       upcomingTarget.innerHTML = "";
       if (upcomingError) showEmpty(upcomingTarget, "Upcoming stories could not be loaded right now.");
       else if (!upcomingStories || !upcomingStories.length) showEmpty(upcomingTarget, "New story previews will appear here soon.");
-      else upcomingStories.forEach((story, index) => upcomingTarget.appendChild(upcomingCard(story, index < 3)));
+      else upcomingStories.forEach((story, index) => upcomingTarget.appendChild(upcomingCard(story, index === 0)));
     }
     renderGrid(document.getElementById("recentStoriesGrid"), stories.slice(0, 3), "New stories will appear here as they are added.");
     renderGrid(document.getElementById("popularStoriesGrid"), stories.filter((story) => story.featured).slice(0, 3),
@@ -238,7 +238,7 @@
       .select("id,title,slug,excerpt,content,image_path,views,published_at")
       .eq("published", true).is("deleted_at", null).eq(slug ? "slug" : "id", slug || id).maybeSingle();
     if (error || !story) return;
-    const image = resizeBloggerImage(imageUrl(story.image_path), 960);
+    const image = resizeBloggerImage(imageUrl(story.image_path), 640);
     const pageUrl = window.location.href;
     document.title = story.title + " | Petros Curious Mind";
     const rawDescription = (story.excerpt || story.content || "Read this folklore story at Petros Curious Mind.")
@@ -262,7 +262,7 @@
       breadcrumbCurrent.setAttribute("aria-current", "page");
     }
     root.innerHTML = `
-      ${image ? `<img class="story-detail-image" src="${escapeHtml(image)}" alt="${escapeHtml(story.title)}" width="960" height="1440" loading="eager" fetchpriority="high" decoding="async">` : '<div class="story-art story-detail-placeholder" aria-hidden="true">✧</div>'}
+      ${image ? `<img class="story-detail-image" src="${escapeHtml(image)}" alt="${escapeHtml(story.title)}" width="640" height="960" loading="eager" fetchpriority="high" decoding="async">` : '<div class="story-art story-detail-placeholder" aria-hidden="true">✧</div>'}
       <h1>${escapeHtml(story.title)}</h1>
       ${story.excerpt ? `<p class="story-detail-excerpt">${escapeHtml(story.excerpt)}</p>` : ""}
       <div class="story-detail-meta">Published ${story.published_at ? new Date(story.published_at).toLocaleDateString() : ""}</div>
