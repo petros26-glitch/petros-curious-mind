@@ -2913,3 +2913,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 /* Accessibility and image-layout audit fixes */
 .visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+
+
+/* Keep small homepage section labels readable on the warm section backgrounds. */
+.home-page .section-heading > .eyebrow { color: var(--theme-accent-dark, #465238) !important; }
