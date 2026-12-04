@@ -59,8 +59,12 @@
       (async () => {
         const { data: { user }, error } = await client.auth.getUser();
         if (error || !user) {
-          note.textContent = "Please sign in before contacting us. Redirecting to sign in…";
-          window.location.replace("signin.html?next=contact.html");
+          note.textContent = "Please sign in to send a message. You can still read this page without an account. ";
+          const signInLink = document.createElement("a");
+          signInLink.href = "signin.html?next=contact.html";
+          signInLink.textContent = "Sign in";
+          note.appendChild(signInLink);
+          button.disabled = true;
           return;
         }
         const { data: profile } = await client.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
@@ -73,7 +77,14 @@
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         const { data: { user }, error: authError } = await client.auth.getUser();
-        if (authError || !user) { window.location.replace("signin.html?next=contact.html"); return; }
+        if (authError || !user) {
+          note.textContent = "Please sign in before sending a message. ";
+          const signInLink = document.createElement("a");
+          signInLink.href = "signin.html?next=contact.html";
+          signInLink.textContent = "Sign in";
+          note.replaceChildren(signInLink);
+          return;
+        }
         const fullName = document.getElementById("fullName").value.trim();
         const subject = document.getElementById("subject").value.trim();
         const message = document.getElementById("message").value.trim();
