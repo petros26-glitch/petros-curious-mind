@@ -160,7 +160,7 @@
     if (!target) return;
     target.innerHTML = "";
     if (!stories.length) return showEmpty(target, emptyMessage);
-    stories.forEach((story, index) => target.appendChild(card(story, index === 0)));
+    stories.forEach((story) => target.appendChild(card(story, false));
   }
   function wireSearch(stories) {
     const input = document.getElementById("storySearchInput");
