@@ -182,12 +182,12 @@ if (!storiesPage.includes(listingStart) || !storiesPage.includes(listingEnd)) {
   throw new Error("Published-story listing markers are missing from stories.html.");
 }
 const listingHtml = stories.length
-  ? stories.map(renderListingCard).join("\\n        ")
+  ? stories.map(renderListingCard).join("\n        ")
   : '<p class="empty-state">There are no stories available to read just yet.</p>';
 const startIndex = storiesPage.indexOf(listingStart) + listingStart.length;
 const endIndex = storiesPage.indexOf(listingEnd);
 if (endIndex < startIndex) throw new Error("Published-story listing markers are out of order.");
-storiesPage = storiesPage.slice(0, startIndex) + "\\n        " + listingHtml + "\\n        " + storiesPage.slice(endIndex);
+storiesPage = storiesPage.slice(0, startIndex) + "\n        " + listingHtml + "\n        " + storiesPage.slice(endIndex);
 fs.writeFileSync(storiesPagePath, storiesPage, "utf8");
 
 console.log("Generated " + stories.length + " static story pages and refreshed the sitemap.");
