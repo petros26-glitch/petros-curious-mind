@@ -1,6 +1,8 @@
 name: Site quality checks
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -185,6 +187,9 @@ jobs:
               "visible Home > Stories > story breadcrumb": 'aria-label="Breadcrumb"' in template and 'data-breadcrumb-current' in template,
               "no duplicate dynamic Article schema": 'storyStructuredData' not in content and '"@type": "Article"' not in content,
               "static story retained on API failure": 'Keep that server-rendered content visible' in content and 'if (error || !story) return;' in content,
+              "stories page includes generated static-link markers": 'GENERATED_PUBLISHED_STORY_LINKS_START' in Path("stories.html").read_text(encoding="utf-8") and 'GENERATED_PUBLISHED_STORY_LINKS_END' in Path("stories.html").read_text(encoding="utf-8"),
+              "generator renders server-readable story cards": "const renderListingCard" in generator and "stories.map(renderListingCard)" in generator,
+              "live API failure preserves static story listing": "Keep the generator-rendered published links visible" in content,
               "public story links use crawlable hrefs": 'read.href = "stories/"' in content,
               "sitemap declares canonical domain": 'Sitemap: https://petroscuriousmind.name.ng/sitemap.xml' in robots,
               "robots does not block noindex directives": 'Disallow: /signin.html' not in robots and 'Disallow: /admin.html' not in robots,
