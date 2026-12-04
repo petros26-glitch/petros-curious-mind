@@ -1,97 +1,51 @@
 document.addEventListener("DOMContentLoaded", () => {
-
   const menuToggle = document.getElementById("menuToggle");
   const navigation = document.getElementById("navigation");
 
-  // Mobile navigation menu
   if (menuToggle && navigation) {
+    const closeMenu = (restoreFocus = false) => {
+      const wasOpen = navigation.classList.contains("is-open");
+      navigation.classList.remove("is-open");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Open navigation");
+      menuToggle.textContent = "☰";
+      if (restoreFocus && wasOpen) menuToggle.focus();
+    };
 
     menuToggle.addEventListener("click", () => {
-
       const isOpen = navigation.classList.toggle("is-open");
-
       menuToggle.setAttribute("aria-expanded", String(isOpen));
-
-      menuToggle.setAttribute(
-        "aria-label",
-        isOpen ? "Close navigation" : "Open navigation"
-      );
-
+      menuToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
       menuToggle.textContent = isOpen ? "×" : "☰";
-
     });
 
-    // Close menu after selecting a link
-    navigation.querySelectorAll("a").forEach((link) => {
-
-      link.addEventListener("click", () => {
-
-        navigation.classList.remove("is-open");
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.setAttribute("aria-label", "Open navigation");
-        menuToggle.textContent = "☰";
-
-      });
-
+    // Delegate clicks so links and account controls added later by auth.js
+    // also close the mobile menu after selection.
+    navigation.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : event.target?.parentElement;
+      if (target && target.closest("a, button")) closeMenu();
     });
 
-    // Close menu when tapping outside
     document.addEventListener("click", (event) => {
-
-      if (
-        !navigation.contains(event.target) &&
-        !menuToggle.contains(event.target)
-      ) {
-
-        navigation.classList.remove("is-open");
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.setAttribute("aria-label", "Open navigation");
-        menuToggle.textContent = "☰";
-
-      }
-
+      if (!navigation.contains(event.target) && !menuToggle.contains(event.target)) closeMenu();
     });
 
-    // Close menu with Escape key
     document.addEventListener("keydown", (event) => {
-
-      if (event.key === "Escape") {
-
-        navigation.classList.remove("is-open");
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.setAttribute("aria-label", "Open navigation");
-        menuToggle.textContent = "☰";
-
-      }
-
+      if (event.key === "Escape") closeMenu(true);
     });
-
   }
 
-  // Automatically update copyright year
   document.querySelectorAll("#currentYear, #current-year, #adminYear").forEach((element) => {
     element.textContent = new Date().getFullYear();
   });
 
-  // Header shadow when scrolling
   const header = document.querySelector(".site-header");
-
-  function updateHeaderShadow() {
-
-    if (header) {
-      header.classList.toggle("header-scrolled", window.scrollY > 10);
-    }
-
-  }
-
+  const updateHeaderShadow = () => {
+    if (header) header.classList.toggle("header-scrolled", window.scrollY > 10);
+  };
   updateHeaderShadow();
-
-  window.addEventListener("scroll", updateHeaderShadow, {
-    passive: true
-  });
-
+  window.addEventListener("scroll", updateHeaderShadow, { passive: true });
 });
-
 /* =========================================
    VISITOR PERSONALISATION AND BACK-TO-TOP
 ========================================= */
