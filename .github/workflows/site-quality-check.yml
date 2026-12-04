@@ -267,7 +267,7 @@ jobs:
               "signup enforces an eight-character minimum": 'minlength="8"' in signup,
               "change-password flow enforces new password strength": "passwordStrengthError(newPassword)" in auth and 'id="new-password"' in change,
               "reset-password flow validates all strength rules": "Add at least one uppercase letter" in reset and "Add at least one symbol" in reset,
-              "sign-in does not reject existing weaker passwords": "passwordStrengthError(password)" not in auth[auth.find('const signInForm = document.getElementById("signinForm")'):auth.find('const profileForm = document.getElementById("profile-form")')],
+              "sign-in does not reject existing weaker passwords": "passwordStrengthError(password)" not in auth[auth.rfind('const signInForm = document.getElementById("signinForm")'):auth.find('const profileForm = document.getElementById("profile-form")')],
               "existing users are not forced to reset or rotate passwords": "updateUser({ password" in auth and "signInWithPassword({ email, password })" in auth,
               "sign-in form remains a normal current-password form": 'autocomplete="current-password"' in signin,
           }
