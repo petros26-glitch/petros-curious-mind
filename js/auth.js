@@ -17,6 +17,18 @@
     element.classList.toggle("is-success", !isError);
   }
 
+  function passwordStrengthError(password) {
+    if (password.length < 8) return "Use at least 8 characters.";
+    if (!/[A-Z]/.test(password)) return "Add at least one uppercase letter (A–Z).";
+    if (!/[a-z]/.test(password)) return "Add at least one lowercase letter (a–z).";
+    if (!/[0-9]/.test(password)) return "Add at least one number (0–9).";
+    if (!Array.from(password).some((character) => !/[A-Za-z0-9]/.test(character) && !/\\s/.test(character))) {
+      return "Add at least one symbol, such as !, @, # or $.";
+    }
+    return "";
+  }
+
+
   async function updateNavigation() {
     const client = getClient();
     if (!client) return;
@@ -146,7 +158,8 @@
         const password = document.getElementById("password").value;
         const confirm = document.getElementById("confirmPassword").value;
 
-        if (password.length < 8) return setMessage(message, "Use a password with at least 8 characters.", true);
+        const passwordError = passwordStrengthError(password);
+        if (passwordError) return setMessage(message, passwordError, true);
         if (password !== confirm) return setMessage(message, "Your passwords do not match.", true);
 
         const submit = signUpForm.querySelector('[type="submit"]');
@@ -340,7 +353,8 @@
         const currentPassword = document.getElementById("current-password").value;
         const newPassword = document.getElementById("new-password").value;
         const confirmPassword = document.getElementById("confirm-password").value;
-        if (newPassword.length < 8) return setMessage(message, "Your new password must be at least 8 characters.", true);
+        const passwordError = passwordStrengthError(newPassword);
+        if (passwordError) return setMessage(message, passwordError, true);
         if (newPassword !== confirmPassword) return setMessage(message, "Your new passwords do not match.", true);
         if (newPassword === currentPassword) return setMessage(message, "Choose a password different from your current password.", true);
 
