@@ -5,7 +5,7 @@
 <div class="auth-form-panel"><div class="auth-form-heading"><p class="eyebrow">Join the community</p><h2>Create your account</h2><p>Enter your details below.</p></div>
 <form id="signupForm" class="auth-form" method="post"><div class="form-field"><label for="fullName">Full name</label><input type="text" id="fullName" name="fullName" autocomplete="name" placeholder="Your full name" maxlength="80" required></div>
 <div class="form-field"><label for="email">Email address</label><input type="email" id="email" name="email" autocomplete="email" placeholder="you@example.com" required></div>
-<div class="form-field"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div>
+<div class="form-field"><label for="password">Password</label><input type="password" id="password" name="password" autocomplete="new-password" minlength="8" placeholder="8+ characters, upper/lowercase, number & symbol" required></div>
 <div class="form-field"><label for="confirmPassword">Confirm password</label><input type="password" id="confirmPassword" name="confirmPassword" autocomplete="new-password" minlength="8" placeholder="Enter password again" required></div>
 <label class="check-line show-password-line"><input type="checkbox" id="showPasswords"><span>Show passwords</span></label>
 <button type="submit" class="button button-primary auth-submit">Create Account <span aria-hidden="true">→</span></button><p class="form-note" id="signupMessage" role="status" aria-live="polite">Your password is handled by Supabase Auth and is never stored in your website profile table.</p></form>
