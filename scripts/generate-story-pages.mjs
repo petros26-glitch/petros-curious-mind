@@ -57,6 +57,20 @@ const metaDescription = (value) => { const text = plainText(value) || "Read this
 const xmlEscape = (value) => String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;")
   .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
 
+
+const renderListingCard = (item) => {
+  const title = plainText(item.title);
+  const excerpt = metaDescription(item.excerpt || item.content);
+  const cover = resizeBloggerImage(imageUrl(item.image_path), 480);
+  const href = "/stories/" + item.slug + "/";
+  return [
+    '<article class="story-card">',
+    cover ? '<img class="story-image" src="' + escapeHtml(cover) + '" alt="' + escapeHtml(title) + '" width="480" height="360" loading="lazy" decoding="async">' : '<div class="story-art" aria-hidden="true">✧</div>',
+    '<div class="story-card-content"><h3>' + escapeHtml(title) + '</h3><p>' + escapeHtml(excerpt) + '</p><div class="story-card-actions"><a class="read-story" href="' + escapeHtml(href) + '">Read Story</a></div></div>',
+    '</article>'
+  ].join("");
+};
+
 const template = fs.readFileSync("story.html", "utf8");
 const outputRoot = path.join("stories");
 fs.rmSync(outputRoot, { recursive: true, force: true });
@@ -159,4 +173,21 @@ const sitemap = [
   ""
 ].join("\n");
 fs.writeFileSync("sitemap.xml", sitemap, "utf8");
+
+const storiesPagePath = "stories.html";
+let storiesPage = fs.readFileSync(storiesPagePath, "utf8");
+const listingStart = "<!-- GENERATED_PUBLISHED_STORY_LINKS_START -->";
+const listingEnd = "<!-- GENERATED_PUBLISHED_STORY_LINKS_END -->";
+if (!storiesPage.includes(listingStart) || !storiesPage.includes(listingEnd)) {
+  throw new Error("Published-story listing markers are missing from stories.html.");
+}
+const listingHtml = stories.length
+  ? stories.map(renderListingCard).join("\n        ")
+  : '<p class="empty-state">There are no stories available to read just yet.</p>';
+const startIndex = storiesPage.indexOf(listingStart) + listingStart.length;
+const endIndex = storiesPage.indexOf(listingEnd);
+if (endIndex < startIndex) throw new Error("Published-story listing markers are out of order.");
+storiesPage = storiesPage.slice(0, startIndex) + "\n        " + listingHtml + "\n        " + storiesPage.slice(endIndex);
+fs.writeFileSync(storiesPagePath, storiesPage, "utf8");
+
 console.log("Generated " + stories.length + " static story pages and refreshed the sitemap.");

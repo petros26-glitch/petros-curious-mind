@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "stories.html"
       - "story.html"
       - "js/content.js"
       - "js/supabase-client.js"
@@ -51,7 +52,7 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             node scripts/generate-story-pages.mjs
-            git add -A -- stories sitemap.xml
+            git add -A -- stories stories.html sitemap.xml
 
             if git diff --cached --quiet; then
               echo "changed=false" >> "$GITHUB_OUTPUT"
