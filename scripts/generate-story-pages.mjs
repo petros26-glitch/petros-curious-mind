@@ -30,8 +30,23 @@ const imageUrl = (value) => {
 };
 // Use Blogger's own resized rendition for social cards. This is the same story cover,
 // served at a smaller size for crawlers; the full-resolution cover remains on the page.
-const socialImageUrl = (value) => String(value || logoUrl)
-  .replace(/\/s\d+\//i, "/s600/");
+const resizeBloggerImage = (value, size) => {
+  const url = String(value || "");
+  if (!/^https:\/\//i.test(url)) return url;
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname === "blogger.googleusercontent.com" ||
+        parsed.hostname.endsWith(".blogger.googleusercontent.com") ||
+        parsed.hostname === "blogspot.com" ||
+        parsed.hostname.endsWith(".blogspot.com") ||
+        parsed.hostname === "googleusercontent.com" ||
+        parsed.hostname.endsWith(".googleusercontent.com")) {
+      parsed.pathname = parsed.pathname.replace(/\/s\d+\//i, "/s" + size + "/");
+    }
+    return parsed.href;
+  } catch (_) { return url; }
+};
+const socialImageUrl = (value) => resizeBloggerImage(value, 600);
 const setMeta = (html, attribute, name, value) => {
   const escaped = escapeHtml(value);
   const pattern = new RegExp("<meta\\s+" + attribute + "=\"" + name + "\"\\s+content=\"[^\"]*\"\\s*/?>", "i");
@@ -61,7 +76,7 @@ for (const item of stories) {
   if (!item.slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(item.slug)) throw new Error("Invalid published story slug: " + String(item.slug));
   const title = plainText(item.title);
   const description = metaDescription(item.excerpt || item.content);
-  const cover = imageUrl(item.image_path);
+  const cover = resizeBloggerImage(imageUrl(item.image_path), 960);
   const socialCover = socialImageUrl(cover);
   const pageUrl = base + "/stories/" + item.slug + "/";
   if (!title || !cover || !/^https:\/\//i.test(cover)) throw new Error("Invalid metadata or cover image for slug: " + item.slug);
@@ -107,7 +122,7 @@ for (const item of stories) {
   }) : "";
   const article = [
     '<article id="storyDetail" class="story-detail-article" data-story-slug="' + escapeHtml(item.slug) + '" data-story-id="' + escapeHtml(item.id) + '">',
-    cover !== logoUrl ? '<img class="story-detail-image" src="' + escapeHtml(cover) + '" alt="' + escapeHtml(title) + '">' : '<div class="story-art story-detail-placeholder" aria-hidden="true">✧</div>',
+    cover !== logoUrl ? '<img class="story-detail-image" src="' + escapeHtml(cover) + '" alt="' + escapeHtml(title) + '" width="960" height="1440" loading="eager" fetchpriority="high" decoding="async">' : '<div class="story-art story-detail-placeholder" aria-hidden="true">✧</div>',
     "<h1>" + escapeHtml(title) + "</h1>",
     item.excerpt ? '<p class="story-detail-excerpt">' + escapeHtml(item.excerpt) + "</p>" : "",
     '<div class="story-detail-meta">Published ' + escapeHtml(publishedDate) + "</div>",
