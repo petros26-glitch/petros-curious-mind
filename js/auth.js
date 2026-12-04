@@ -35,8 +35,8 @@
     const nav = document.querySelector(".navigation");
     if (!nav) return;
 
-    const signInLink = nav.querySelector('a[href="signin.html"]');
-    let signUpLink = nav.querySelector('a[href="signup.html"]');
+    const signInLink = nav.querySelector('a[href="signin.html"], a[href="/signin.html"]');
+    let signUpLink = nav.querySelector('a[href="signup.html"], a[href="/signup.html"]');
     const oldProfile = nav.querySelector('[data-pcm-profile-link]');
     const oldAdmin = nav.querySelector('[data-pcm-admin-link]');
     const oldSignOut = nav.querySelector('[data-pcm-signout]');
@@ -46,12 +46,12 @@
     if (!user) {
       if (signInLink) {
         signInLink.textContent = "Sign In";
-        signInLink.href = "signin.html";
+        signInLink.href = "/signin.html";
         signInLink.hidden = false;
       }
       if (!signUpLink) {
         signUpLink = document.createElement("a");
-        signUpLink.href = "signup.html";
+        signUpLink.href = "/signup.html";
         signUpLink.textContent = "Sign Up";
         signUpLink.dataset.pcmSignupLink = "true";
         nav.appendChild(signUpLink);
@@ -64,7 +64,7 @@
     if (signUpLink) signUpLink.hidden = true;
 
     const profile = document.createElement("a");
-    profile.href = "profile.html";
+    profile.href = "/profile.html";
     profile.textContent = "My Profile";
     profile.dataset.pcmProfileLink = "true";
     nav.appendChild(profile);
@@ -76,7 +76,7 @@
 
     if (!error && (roles || []).some((item) => item.role === "admin")) {
       const admin = document.createElement("a");
-      admin.href = "admin.html";
+      admin.href = "/admin.html";
       admin.textContent = "Admin Dashboard";
       admin.dataset.pcmAdminLink = "true";
       nav.appendChild(admin);
@@ -253,7 +253,7 @@
     if (profileForm) {
       const { data: { user } } = await client.auth.getUser();
       if (!user) {
-        window.location.replace("signin.html?next=profile.html");
+        window.location.replace("/signin.html?next=profile.html");
         return;
       }
       const { data: profile, error } = await client
@@ -344,7 +344,7 @@
     if (passwordForm) {
       const { data: { user } } = await client.auth.getUser();
       if (!user) {
-        window.location.replace("signin.html?next=change-password.html");
+        window.location.replace("/signin.html?next=change-password.html");
         return;
       }
       passwordForm.addEventListener("submit", async (event) => {
