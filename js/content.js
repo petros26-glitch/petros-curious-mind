@@ -196,7 +196,9 @@
         .order("created_at", { ascending: false })
     ]);
     if (error) {
-      ["recentStoriesGrid", "popularStoriesGrid", "storiesGrid", "storySearchResults"].forEach((id) => {
+      // Keep the generator-rendered published links visible for readers and crawlers.
+      // The homepage grids and search still show a clear service error.
+      ["recentStoriesGrid", "popularStoriesGrid", "storySearchResults"].forEach((id) => {
         const target = document.getElementById(id);
         if (target) showEmpty(target, "Stories could not be loaded right now. Please refresh and try again.");
       });
