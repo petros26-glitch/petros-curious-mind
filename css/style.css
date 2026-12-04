@@ -241,6 +241,7 @@ button {
 }
 
 .eyebrow {
+    color: var(--theme-accent-dark, #465238);
     font-size: 11px;
     letter-spacing: 2px;
 
@@ -2654,6 +2655,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .story-breadcrumbs a { color:inherit; text-decoration:underline; text-underline-offset:3px; }
 .story-detail-image {
   display:block;
+  aspect-ratio: 2 / 3;
   width:100%;
   max-width:100%;
   height:auto;
@@ -2907,3 +2909,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   .orbit-two { height:250px; }
   .art-card { width:180px; height:200px; }
 }
+
+
+/* Accessibility and image-layout audit fixes */
+.visually-hidden { position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }

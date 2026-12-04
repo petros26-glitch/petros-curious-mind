@@ -24,6 +24,21 @@
     const c = client();
     return c ? c.storage.from("story-images").getPublicUrl(value).data.publicUrl : "";
   };
+  const resizeBloggerImage = (url, size) => {
+    if (!url) return "";
+    try {
+      const parsed = new URL(url);
+      if (parsed.hostname === "blogger.googleusercontent.com" ||
+          parsed.hostname.endsWith(".blogger.googleusercontent.com") ||
+          parsed.hostname === "blogspot.com" ||
+          parsed.hostname.endsWith(".blogspot.com") ||
+          parsed.hostname === "googleusercontent.com" ||
+          parsed.hostname.endsWith(".googleusercontent.com")) {
+        parsed.pathname = parsed.pathname.replace(/\/s\d+\//i, "/s" + size + "/");
+      }
+      return parsed.href;
+    } catch (_) { return url; }
+  };
   const addImageFallback = (image, extraClass = "") => {
     image.addEventListener("error", () => {
       const placeholder = document.createElement("div");
@@ -44,11 +59,13 @@
   const card = (story, eager = false) => {
     const article = document.createElement("article");
     article.className = "story-card";
-    const image = imageUrl(story.image_path);
+    const image = resizeBloggerImage(imageUrl(story.image_path), 800);
     const shortDescription = compactDescription(story.excerpt);
     if (image) {
       const cover = document.createElement("img");
       cover.className = "story-image";
+      cover.width = 800;
+      cover.height = 600;
       cover.src = image;
       cover.alt = story.title || "Story cover";
       cover.loading = eager ? "eager" : "lazy";
@@ -90,7 +107,7 @@
   const upcomingCard = (story, eager = false) => {
     const article = document.createElement("article");
     article.className = "story-card upcoming-story-card";
-    const image = imageUrl(story.image_path);
+    const image = resizeBloggerImage(imageUrl(story.image_path), 800);
     if (image) {
       const cover = document.createElement("img");
       cover.className = "story-image";
@@ -219,7 +236,7 @@
       .select("id,title,slug,excerpt,content,image_path,views,published_at")
       .eq("published", true).is("deleted_at", null).eq(slug ? "slug" : "id", slug || id).maybeSingle();
     if (error || !story) return;
-    const image = imageUrl(story.image_path);
+    const image = resizeBloggerImage(imageUrl(story.image_path), 960);
     const pageUrl = window.location.href;
     document.title = story.title + " | Petros Curious Mind";
     const rawDescription = (story.excerpt || story.content || "Read this folklore story at Petros Curious Mind.")
