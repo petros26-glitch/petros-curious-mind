@@ -23,7 +23,8 @@
     <section class="contact-layout section-wrap">
       <aside class="contact-aside">
         <p class="eyebrow">Get in touch</p><h2>We'd be glad to hear from you.</h2>
-        <p>Have a question about a story, an idea to share, or feedback for us? Start a conversation with Curious Mind. Your message will go straight to our inbox.</p>
+        <p>Have a question about a story, an idea to share, or feedback for us? Start a conversation with Curious Mind. You do not need an account to contact us.</p>
+        <p><strong>Email:</strong> <a href="mailto:petroscuriousmind1@gmail.com">petroscuriousmind1@gmail.com</a></p>
         <div class="contact-aside-rule"></div>
         <p class="contact-small-title">A note from Curious Mind</p><p class="contact-small-copy">We’ll read your message and reply to the email address you provide. Please do not include passwords or sensitive personal information.</p>
       </aside>
@@ -35,7 +36,7 @@
         <div class="form-field"><label for="message">Your message</label><textarea id="message" name="message" rows="6" maxlength="5000" placeholder="Write your message here..." required></textarea></div>
         <div class="contact-honeypot" aria-hidden="true"><label for="company">Leave this field empty</label><input type="text" id="company" name="company" tabindex="-1" autocomplete="off"></div>
         <button type="submit" class="button button-primary contact-submit">Send Message <span aria-hidden="true">→</span></button>
-        <p class="form-note" id="formNote" role="status" aria-live="polite">Your message will be sent privately to the Curious Mind inbox.</p>
+        <p class="form-note" id="formNote" role="status" aria-live="polite">No account is required. Your message will be sent privately to the Curious Mind inbox.</p>
       </form>
     </section>
   </main>
@@ -54,54 +55,46 @@
       if (!form) return;
       const client = window.PCM?.supabase;
       const button = form.querySelector('[type="submit"]');
-      if (!client) { note.textContent = "The message service could not load. Please refresh the page and try again."; button.disabled = true; return; }
-      button.disabled = true;
-      (async () => {
-        const { data: { user }, error } = await client.auth.getUser();
-        if (error || !user) {
-          note.textContent = "Please sign in to send a message. You can still read this page without an account. ";
-          const signInLink = document.createElement("a");
-          signInLink.href = "signin.html?next=contact.html";
-          signInLink.textContent = "Sign in";
-          note.appendChild(signInLink);
-          button.disabled = true;
-          return;
-        }
-        const { data: profile } = await client.from("profiles").select("display_name").eq("id", user.id).maybeSingle();
-        document.getElementById("fullName").value = profile?.display_name || user.user_metadata?.full_name || "";
-        const email = document.getElementById("email");
-        email.value = user.email || ""; email.readOnly = true; email.setAttribute("aria-readonly", "true");
-        note.textContent = "Your account details are ready. You can send your message below.";
-        button.disabled = false;
-      })().catch((error) => { console.error("Contact account check failed:", error); note.textContent = "We could not verify your account. Please sign in again."; button.disabled = true; });
+      if (!client) {
+        note.textContent = "The message service could not load. Please refresh the page or email us directly.";
+        button.disabled = true;
+        return;
+      }
+
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const { data: { user }, error: authError } = await client.auth.getUser();
-        if (authError || !user) {
-          note.textContent = "Please sign in before sending a message. ";
-          const signInLink = document.createElement("a");
-          signInLink.href = "signin.html?next=contact.html";
-          signInLink.textContent = "Sign in";
-          note.replaceChildren(signInLink);
-          return;
-        }
+        if (!form.reportValidity()) return;
+
         const fullName = document.getElementById("fullName").value.trim();
+        const email = document.getElementById("email").value.trim();
         const subject = document.getElementById("subject").value.trim();
         const message = document.getElementById("message").value.trim();
         const company = document.getElementById("company").value;
-        if (fullName.length < 2 || subject.length < 2 || message.length < 10) { note.textContent = "Please complete each field. Your message should be at least 10 characters."; note.classList.add("is-error"); return; }
-        button.disabled = true; button.textContent = "Sending message…"; note.textContent = "Sending your message securely…";
+        if (fullName.length < 2 || subject.length < 2 || message.length < 10) {
+          note.textContent = "Please complete each field. Your message should be at least 10 characters.";
+          note.classList.add("is-error");
+          return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Sending message…";
+        note.textContent = "Sending your message securely…";
+        note.classList.remove("is-error", "is-success");
         try {
-          const { data, error } = await client.functions.invoke("send-contact-message", { body: { fullName, subject, message, company } });
+          const { data, error } = await client.functions.invoke("send-contact-message", {
+            body: { fullName, email, subject, message, company }
+          });
           if (error || !data?.success) throw new Error(data?.error || error?.message || "Message could not be sent.");
           form.reset();
-          const { data: { user: currentUser } } = await client.auth.getUser();
-          const { data: currentProfile } = currentUser ? await client.from("profiles").select("display_name").eq("id", currentUser.id).maybeSingle() : { data: null };
-          document.getElementById("fullName").value = currentProfile?.display_name || currentUser?.user_metadata?.full_name || "";
-          const email = document.getElementById("email"); email.value = currentUser?.email || ""; email.readOnly = true;
-          note.textContent = "Your message has been sent. Thank you for reaching out — Curious Mind will be in touch."; note.classList.add("is-success");
-        } catch (error) { note.textContent = error.message || "Something went wrong. Please try again."; note.classList.add("is-error"); }
-        finally { button.disabled = false; button.innerHTML = 'Send Message <span aria-hidden="true">→</span>'; }
+          note.textContent = "Your message has been sent. Thank you for reaching out — Curious Mind will be in touch.";
+          note.classList.add("is-success");
+        } catch (error) {
+          note.textContent = error.message || "Something went wrong. Please try again, or email us directly.";
+          note.classList.add("is-error");
+        } finally {
+          button.disabled = false;
+          button.innerHTML = 'Send Message <span aria-hidden="true">→</span>';
+        }
       });
     })();
   </script>
