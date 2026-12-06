@@ -2917,3 +2917,10 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 
 /* Keep small homepage section labels readable on the warm section backgrounds. */
 .home-page .section-heading > .eyebrow { color: var(--theme-accent-dark, #465238) !important; }
+
+
+/* DSQUARE FOOTER BRANDING */
+.dsquare-branding{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:20px auto 0;padding:0 12px;text-align:center;}
+.dsquare-wordmark{display:block;font-family:Manrope,Arial,sans-serif;font-size:17px;font-weight:800;line-height:1.2;letter-spacing:.2em;color:inherit;}
+.dsquare-caption{display:block;font-size:11px;line-height:1.5;font-weight:500;letter-spacing:.02em;color:inherit;opacity:.86;}
+@media(max-width:600px){.dsquare-branding{margin-top:16px;}.dsquare-wordmark{font-size:16px;}}
