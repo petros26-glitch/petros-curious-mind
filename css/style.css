@@ -2919,8 +2919,62 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .home-page .section-heading > .eyebrow { color: var(--theme-accent-dark, #465238) !important; }
 
 
-/* DSQUARE FOOTER BRANDING */
-.dsquare-branding{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;margin:20px auto 0;padding:0 12px;text-align:center;}
-.dsquare-wordmark{display:block;font-family:Manrope,Arial,sans-serif;font-size:17px;font-weight:800;line-height:1.2;letter-spacing:.2em;color:inherit;}
-.dsquare-caption{display:block;font-size:11px;line-height:1.5;font-weight:500;letter-spacing:.02em;color:inherit;opacity:.86;}
-@media(max-width:600px){.dsquare-branding{margin-top:16px;}.dsquare-wordmark{font-size:16px;}}
+/* DSQUARE FOOTER BRANDING — subtle colour and motion */
+.dsquare-branding{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  margin:20px auto 0;
+  padding:0 12px;
+  text-align:center;
+  animation:dsquare-arrive .85s cubic-bezier(.2,.75,.25,1) both;
+}
+.dsquare-wordmark{
+  display:block;
+  font-family:Manrope,Arial,sans-serif;
+  font-size:18px;
+  font-weight:800;
+  line-height:1.2;
+  letter-spacing:.22em;
+  color:#8edbff;
+  background:linear-gradient(110deg,#8edbff 5%,#b9a2ff 35%,#75f0d0 62%,#8edbff 90%);
+  background-size:220% auto;
+  background-clip:text;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:dsquare-colour-flow 9s ease-in-out infinite;
+  transition:filter .3s ease,transform .3s ease;
+}
+.dsquare-caption{
+  display:block;
+  font-size:11px;
+  line-height:1.5;
+  font-weight:600;
+  letter-spacing:.035em;
+  color:#b9d8ed;
+  opacity:.94;
+  transition:color .3s ease;
+}
+.dsquare-branding:hover .dsquare-wordmark{
+  filter:drop-shadow(0 0 8px rgba(142,219,255,.35));
+  transform:translateY(-2px);
+}
+.dsquare-branding:hover .dsquare-caption{color:#fff;}
+@keyframes dsquare-arrive{
+  from{opacity:0;transform:translateY(12px);}
+  to{opacity:1;transform:translateY(0);}
+}
+@keyframes dsquare-colour-flow{
+  0%,100%{background-position:0% 50%;}
+  50%{background-position:100% 50%;}
+}
+@media(max-width:600px){
+  .dsquare-branding{margin-top:16px;}
+  .dsquare-wordmark{font-size:16px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .dsquare-branding,.dsquare-wordmark{animation:none;}
+  .dsquare-wordmark{background-position:50% 50%;}
+}
