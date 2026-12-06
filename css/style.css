@@ -2970,6 +2970,20 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   0%,100%{background-position:0% 50%;}
   50%{background-position:100% 50%;}
 }
+/* Replayed when a visitor activates the DSQUARE wordmark. */
+.dsquare-branding.dsquare-replay{animation:dsquare-replay-arrive .85s cubic-bezier(.2,.75,.25,1) both;}
+.dsquare-branding.dsquare-replay .dsquare-wordmark{animation:dsquare-replay-colour-flow 1.8s ease-in-out both;}
+.dsquare-wordmark[role="button"]{cursor:pointer;outline-offset:5px;}
+.dsquare-wordmark[role="button"]:focus-visible{outline:2px solid #8edbff;border-radius:3px;}
+@keyframes dsquare-replay-arrive{
+  from{opacity:.35;transform:translateY(8px) scale(.98);}
+  to{opacity:1;transform:translateY(0) scale(1);}
+}
+@keyframes dsquare-replay-colour-flow{
+  0%{background-position:0% 50%;filter:brightness(1);}
+  45%{background-position:100% 50%;filter:brightness(1.65);}
+  100%{background-position:0% 50%;filter:brightness(1);}
+}
 @media(max-width:600px){
   .dsquare-branding{margin-top:16px;}
   .dsquare-wordmark{font-size:16px;}
