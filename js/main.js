@@ -1,4 +1,22 @@
 document.addEventListener("DOMContentLoaded", () => {
+  // Let visitors replay the Dsquare footer animation by activating its wordmark.
+  document.querySelectorAll(".dsquare-wordmark").forEach((wordmark) => {
+    const replay = () => {
+      const branding = wordmark.closest(".dsquare-branding");
+      if (!branding) return;
+      branding.classList.remove("dsquare-replay");
+      void branding.offsetWidth;
+      branding.classList.add("dsquare-replay");
+    };
+    wordmark.addEventListener("click", replay);
+    wordmark.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        replay();
+      }
+    });
+  });
+
   const menuToggle = document.getElementById("menuToggle");
   const navigation = document.getElementById("navigation");
 
