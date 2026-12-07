@@ -2989,3 +2989,64 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   .dsquare-wordmark{animation:none!important;}
   .dsquare-wordmark{background-position:50% 50%;filter:none;transform:none;transition:none;}
 }
+
+
+/* DSQUARE glass-shatter interaction */
+.dsquare-wordmark .dsquare-letter{
+  position:relative;display:inline-block;white-space:pre;
+  background-image:linear-gradient(125deg,#f7fdff 0%,#a9e6ff 32%,#c8b7ff 68%,#f7fdff 100%);
+  background-size:180% 100%;background-clip:text;-webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.dsquare-wordmark.dsquare-shattering .dsquare-letter{
+  animation:dsquare-letter-hide .82s ease-in-out both;
+  animation-delay:calc(var(--letter-index)*16ms);
+}
+.dsquare-letter::before,.dsquare-letter::after{
+  content:attr(data-char);position:absolute;inset:0;pointer-events:none;
+  color:#f7fdff;-webkit-text-fill-color:#f7fdff;
+  text-shadow:0 0 7px rgba(164,225,255,.7);
+  opacity:0;will-change:transform,opacity;
+}
+.dsquare-letter::before{
+  clip-path:polygon(0 0,100% 0,58% 48%,0 68%);
+}
+.dsquare-letter::after{
+  clip-path:polygon(58% 48%,100% 0,100% 100%,0 100%);
+}
+.dsquare-wordmark.dsquare-shattering .dsquare-letter::before{
+  animation:dsquare-glass-a .82s cubic-bezier(.2,.7,.25,1) both;
+  animation-delay:calc(var(--letter-index)*16ms);
+}
+.dsquare-wordmark.dsquare-shattering .dsquare-letter::after{
+  animation:dsquare-glass-b .82s cubic-bezier(.2,.7,.25,1) both;
+  animation-delay:calc(var(--letter-index)*16ms);
+}
+@keyframes dsquare-letter-hide{
+  0%,8%{opacity:1;filter:brightness(1.2);}
+  18%,76%{opacity:0;filter:brightness(1.8);}
+  100%{opacity:1;filter:brightness(1);}
+}
+@keyframes dsquare-glass-a{
+  0%,8%{opacity:0;transform:translate3d(0,0,0) rotate(0) scale(1);}
+  18%{opacity:1;}
+  55%{opacity:.95;transform:translate3d(calc(-8px - var(--letter-index)*1px),-15px,0) rotate(-34deg) scale(.82);}
+  100%{opacity:0;transform:translate3d(0,0,0) rotate(0) scale(1);}
+}
+@keyframes dsquare-glass-b{
+  0%,8%{opacity:0;transform:translate3d(0,0,0) rotate(0) scale(1);}
+  18%{opacity:1;}
+  55%{opacity:.95;transform:translate3d(calc(8px + var(--letter-index)*1px),16px,0) rotate(38deg) scale(.78);}
+  100%{opacity:0;transform:translate3d(0,0,0) rotate(0) scale(1);}
+}
+.dsquare-wordmark.dsquare-shattering{
+  filter:drop-shadow(0 0 11px rgba(168,225,255,.55));
+}
+@media(prefers-reduced-motion:reduce){
+  .dsquare-wordmark.dsquare-shattering,
+  .dsquare-wordmark.dsquare-shattering .dsquare-letter,
+  .dsquare-wordmark.dsquare-shattering .dsquare-letter::before,
+  .dsquare-wordmark.dsquare-shattering .dsquare-letter::after{animation:none!important;}
+  .dsquare-letter::before,.dsquare-letter::after{display:none;}
+  .dsquare-wordmark.dsquare-shattering .dsquare-letter{opacity:1;}
+}
