@@ -22,18 +22,30 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // A native button handles mouse, touch, Enter and Space consistently.
+  // Split the wordmark into accessible character spans for the glass-shatter effect.
   document.querySelectorAll(".dsquare-wordmark").forEach((wordmark) => {
+    const label = wordmark.textContent.trim();
+    wordmark.setAttribute("aria-label", "Replay Dsquare glass animation");
+    wordmark.replaceChildren(...Array.from(label).map((character, index) => {
+      const letter = document.createElement("span");
+      letter.className = "dsquare-letter";
+      letter.textContent = character;
+      letter.dataset.char = character;
+      letter.style.setProperty("--letter-index", index);
+      letter.setAttribute("aria-hidden", "true");
+      return letter;
+    }));
+
     wordmark.addEventListener("click", () => {
-      const branding = wordmark.closest(".dsquare-branding");
-      if (!branding) return;
-      branding.classList.remove("dsquare-replay");
-      void branding.offsetWidth;
-      branding.classList.add("dsquare-replay");
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      wordmark.classList.remove("dsquare-shattering");
+      void wordmark.offsetWidth;
+      wordmark.classList.add("dsquare-shattering");
     });
     wordmark.addEventListener("animationend", (event) => {
-      if (event.target === wordmark && event.animationName === "dsquare-replay-colour-flow") {
-        wordmark.closest(".dsquare-branding")?.classList.remove("dsquare-replay");
+      const letters = wordmark.querySelectorAll(".dsquare-letter");
+      if (event.animationName === "dsquare-letter-hide" && event.target === letters[letters.length - 1]) {
+        wordmark.classList.remove("dsquare-shattering");
       }
     });
   });
