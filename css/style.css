@@ -2989,6 +2989,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   .dsquare-wordmark{font-size:16px;}
 }
 @media(prefers-reduced-motion:reduce){
-  .dsquare-branding,.dsquare-wordmark{animation:none;}
-  .dsquare-wordmark{background-position:50% 50%;}
+  .dsquare-branding,.dsquare-wordmark,
+  .dsquare-branding.dsquare-replay,
+  .dsquare-branding.dsquare-replay .dsquare-wordmark{animation:none;}
+  .dsquare-wordmark{background-position:50% 50%;filter:none;transform:none;}
 }
