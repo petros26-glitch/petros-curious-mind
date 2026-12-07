@@ -37,7 +37,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }));
 
     wordmark.addEventListener("click", () => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       wordmark.classList.remove("dsquare-shattering");
       void wordmark.offsetWidth;
       wordmark.classList.add("dsquare-shattering");
