@@ -2999,7 +2999,7 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   -webkit-text-fill-color:transparent;
 }
 .dsquare-wordmark.dsquare-shattering .dsquare-letter{
-  animation:dsquare-letter-hide .82s ease-in-out both;
+  animation:dsquare-letter-hide 3s ease-in-out both;
   animation-delay:calc(var(--letter-index)*16ms);
 }
 .dsquare-letter::before,.dsquare-letter::after{
@@ -3015,28 +3015,28 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   clip-path:polygon(58% 48%,100% 0,100% 100%,0 100%);
 }
 .dsquare-wordmark.dsquare-shattering .dsquare-letter::before{
-  animation:dsquare-glass-a .82s cubic-bezier(.2,.7,.25,1) both;
+  animation:dsquare-glass-a 3s cubic-bezier(.2,.7,.25,1) both;
   animation-delay:calc(var(--letter-index)*16ms);
 }
 .dsquare-wordmark.dsquare-shattering .dsquare-letter::after{
-  animation:dsquare-glass-b .82s cubic-bezier(.2,.7,.25,1) both;
+  animation:dsquare-glass-b 3s cubic-bezier(.2,.7,.25,1) both;
   animation-delay:calc(var(--letter-index)*16ms);
 }
 @keyframes dsquare-letter-hide{
   0%,8%{opacity:1;filter:brightness(1.2);}
-  18%,76%{opacity:0;filter:brightness(1.8);}
+  18%,72%{opacity:0;filter:brightness(1.8);}
   100%{opacity:1;filter:brightness(1);}
 }
 @keyframes dsquare-glass-a{
   0%,8%{opacity:0;transform:translate3d(0,0,0) rotate(0) scale(1);}
   18%{opacity:1;}
-  55%{opacity:.95;transform:translate3d(calc(-8px - var(--letter-index)*1px),-15px,0) rotate(-34deg) scale(.82);}
+  35%,72%{opacity:.98;transform:translate3d(calc(-8px - var(--letter-index)*1px),-15px,0) rotate(-34deg) scale(.82);}
   100%{opacity:0;transform:translate3d(0,0,0) rotate(0) scale(1);}
 }
 @keyframes dsquare-glass-b{
   0%,8%{opacity:0;transform:translate3d(0,0,0) rotate(0) scale(1);}
   18%{opacity:1;}
-  55%{opacity:.95;transform:translate3d(calc(8px + var(--letter-index)*1px),16px,0) rotate(38deg) scale(.78);}
+  35%,72%{opacity:.98;transform:translate3d(calc(8px + var(--letter-index)*1px),16px,0) rotate(38deg) scale(.78);}
   100%{opacity:0;transform:translate3d(0,0,0) rotate(0) scale(1);}
 }
 .dsquare-wordmark.dsquare-shattering{
@@ -3054,17 +3054,17 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 /* Explicitly keep the brief Dsquare glass interaction active on touch devices. */
 @media(prefers-reduced-motion:reduce){
   .dsquare-wordmark.dsquare-shattering .dsquare-letter{
-    animation:dsquare-letter-hide .82s ease-in-out both!important;
+    animation:dsquare-letter-hide 3s ease-in-out both!important;
     animation-delay:calc(var(--letter-index)*16ms)!important;
   }
   .dsquare-wordmark.dsquare-shattering .dsquare-letter::before{
     display:block!important;
-    animation:dsquare-glass-a .82s cubic-bezier(.2,.7,.25,1) both!important;
+    animation:dsquare-glass-a 3s cubic-bezier(.2,.7,.25,1) both!important;
     animation-delay:calc(var(--letter-index)*16ms)!important;
   }
   .dsquare-wordmark.dsquare-shattering .dsquare-letter::after{
     display:block!important;
-    animation:dsquare-glass-b .82s cubic-bezier(.2,.7,.25,1) both!important;
+    animation:dsquare-glass-b 3s cubic-bezier(.2,.7,.25,1) both!important;
     animation-delay:calc(var(--letter-index)*16ms)!important;
   }
 }
