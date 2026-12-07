@@ -15,6 +15,11 @@ document.addEventListener("DOMContentLoaded", () => {
       branding.classList.remove("dsquare-waiting");
       branding.classList.add("dsquare-enter");
     }
+    branding.addEventListener("animationend", (event) => {
+      if (event.target === branding && event.animationName === "dsquare-arrive") {
+        branding.classList.remove("dsquare-enter");
+      }
+    });
   });
 
   // A native button handles mouse, touch, Enter and Space consistently.
