@@ -1,18 +1,34 @@
 document.addEventListener("DOMContentLoaded", () => {
-  // Let visitors replay the Dsquare footer animation by activating its wordmark.
+  // Animate the credit when it first enters view, not while visitors are at the top.
+  document.querySelectorAll(".dsquare-branding").forEach((branding) => {
+    branding.classList.add("dsquare-waiting");
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          branding.classList.remove("dsquare-waiting");
+          branding.classList.add("dsquare-enter");
+          observer.disconnect();
+        }
+      }, { threshold: 0.2 });
+      observer.observe(branding);
+    } else {
+      branding.classList.remove("dsquare-waiting");
+      branding.classList.add("dsquare-enter");
+    }
+  });
+
+  // A native button handles mouse, touch, Enter and Space consistently.
   document.querySelectorAll(".dsquare-wordmark").forEach((wordmark) => {
-    const replay = () => {
+    wordmark.addEventListener("click", () => {
       const branding = wordmark.closest(".dsquare-branding");
       if (!branding) return;
       branding.classList.remove("dsquare-replay");
       void branding.offsetWidth;
       branding.classList.add("dsquare-replay");
-    };
-    wordmark.addEventListener("click", replay);
-    wordmark.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        replay();
+    });
+    wordmark.addEventListener("animationend", (event) => {
+      if (event.target === wordmark && event.animationName === "dsquare-replay-colour-flow") {
+        wordmark.closest(".dsquare-branding")?.classList.remove("dsquare-replay");
       }
     });
   });
