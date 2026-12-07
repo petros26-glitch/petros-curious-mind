@@ -3050,3 +3050,21 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   .dsquare-letter::before,.dsquare-letter::after{display:none;}
   .dsquare-wordmark.dsquare-shattering .dsquare-letter{opacity:1;}
 }
+
+/* Explicitly keep the brief Dsquare glass interaction active on touch devices. */
+@media(prefers-reduced-motion:reduce){
+  .dsquare-wordmark.dsquare-shattering .dsquare-letter{
+    animation:dsquare-letter-hide .82s ease-in-out both!important;
+    animation-delay:calc(var(--letter-index)*16ms)!important;
+  }
+  .dsquare-wordmark.dsquare-shattering .dsquare-letter::before{
+    display:block!important;
+    animation:dsquare-glass-a .82s cubic-bezier(.2,.7,.25,1) both!important;
+    animation-delay:calc(var(--letter-index)*16ms)!important;
+  }
+  .dsquare-wordmark.dsquare-shattering .dsquare-letter::after{
+    display:block!important;
+    animation:dsquare-glass-b .82s cubic-bezier(.2,.7,.25,1) both!important;
+    animation-delay:calc(var(--letter-index)*16ms)!important;
+  }
+}
