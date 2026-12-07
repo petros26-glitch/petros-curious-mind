@@ -2919,32 +2919,49 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 .home-page .section-heading > .eyebrow { color: var(--theme-accent-dark, #465238) !important; }
 
 
-/* DSQUARE FOOTER BRANDING — subtle colour and motion */
+/* DSQUARE FOOTER BRANDING — visible entrance, refined gradient and replay */
 .dsquare-branding{
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
   gap:5px;
+  width:fit-content;
+  max-width:100%;
   margin:20px auto 0;
   padding:0 12px;
   text-align:center;
-  animation:dsquare-arrive .85s cubic-bezier(.2,.75,.25,1) both;
+  opacity:1;
+}
+.dsquare-branding.dsquare-waiting{
+  opacity:0;
+  transform:translateY(14px);
+}
+.dsquare-branding.dsquare-enter{
+  animation:dsquare-arrive .9s cubic-bezier(.2,.75,.25,1) both;
 }
 .dsquare-wordmark{
+  appearance:none;
+  -webkit-appearance:none;
   display:block;
+  margin:0;
+  padding:2px 4px;
+  border:0;
+  border-radius:4px;
+  background-color:transparent;
+  color:#8edbff;
   font-family:Manrope,Arial,sans-serif;
   font-size:18px;
   font-weight:800;
   line-height:1.2;
   letter-spacing:.22em;
-  color:#8edbff;
-  background:linear-gradient(110deg,#8edbff 5%,#b9a2ff 35%,#75f0d0 62%,#8edbff 90%);
+  cursor:pointer;
+  background-image:linear-gradient(110deg,#8edbff 5%,#b9a2ff 35%,#75f0d0 62%,#8edbff 90%);
   background-size:220% auto;
   background-clip:text;
   -webkit-background-clip:text;
   -webkit-text-fill-color:transparent;
-  animation:dsquare-colour-flow 9s ease-in-out infinite;
+  animation:dsquare-colour-flow 7s ease-in-out infinite;
   transition:filter .3s ease,transform .3s ease;
 }
 .dsquare-caption{
@@ -2954,34 +2971,39 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   font-weight:600;
   letter-spacing:.035em;
   color:#b9d8ed;
-  opacity:.94;
+  opacity:.96;
   transition:color .3s ease;
 }
-.dsquare-branding:hover .dsquare-wordmark{
-  filter:drop-shadow(0 0 8px rgba(142,219,255,.35));
+.dsquare-branding:hover .dsquare-wordmark,
+.dsquare-wordmark:focus-visible{
+  filter:drop-shadow(0 0 9px rgba(142,219,255,.48));
   transform:translateY(-2px);
 }
 .dsquare-branding:hover .dsquare-caption{color:#fff;}
+.dsquare-wordmark:focus-visible{
+  outline:2px solid #8edbff;
+  outline-offset:5px;
+}
 @keyframes dsquare-arrive{
-  from{opacity:0;transform:translateY(12px);}
-  to{opacity:1;transform:translateY(0);}
+  0%{opacity:0;transform:translateY(14px) scale(.985);}
+  70%{opacity:1;transform:translateY(-2px) scale(1.005);}
+  100%{opacity:1;transform:translateY(0) scale(1);}
 }
 @keyframes dsquare-colour-flow{
   0%,100%{background-position:0% 50%;}
   50%{background-position:100% 50%;}
 }
-/* Replayed when a visitor activates the DSQUARE wordmark. */
-.dsquare-branding.dsquare-replay{animation:dsquare-replay-arrive .85s cubic-bezier(.2,.75,.25,1) both;}
-.dsquare-branding.dsquare-replay .dsquare-wordmark{animation:dsquare-replay-colour-flow 1.8s ease-in-out both;}
-.dsquare-wordmark[role="button"]{cursor:pointer;outline-offset:5px;}
-.dsquare-wordmark[role="button"]:focus-visible{outline:2px solid #8edbff;border-radius:3px;}
+/* A tap/click gives a short, brighter replay without navigating away. */
+.dsquare-branding.dsquare-replay{animation:dsquare-replay-arrive .75s cubic-bezier(.2,.75,.25,1) both;}
+.dsquare-branding.dsquare-replay .dsquare-wordmark{animation:dsquare-replay-colour-flow 1.65s ease-in-out both;}
 @keyframes dsquare-replay-arrive{
-  from{opacity:.35;transform:translateY(8px) scale(.98);}
-  to{opacity:1;transform:translateY(0) scale(1);}
+  0%{opacity:.55;transform:translateY(7px) scale(.985);}
+  65%{opacity:1;transform:translateY(-2px) scale(1.01);}
+  100%{opacity:1;transform:translateY(0) scale(1);}
 }
 @keyframes dsquare-replay-colour-flow{
   0%{background-position:0% 50%;filter:brightness(1);}
-  45%{background-position:100% 50%;filter:brightness(1.65);}
+  42%{background-position:100% 50%;filter:brightness(1.7) drop-shadow(0 0 8px rgba(142,219,255,.38));}
   100%{background-position:0% 50%;filter:brightness(1);}
 }
 @media(max-width:600px){
@@ -2989,8 +3011,9 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
   .dsquare-wordmark{font-size:16px;}
 }
 @media(prefers-reduced-motion:reduce){
-  .dsquare-branding,.dsquare-wordmark,
+  .dsquare-branding.dsquare-waiting{opacity:1;transform:none;}
+  .dsquare-branding.dsquare-enter,
   .dsquare-branding.dsquare-replay,
-  .dsquare-branding.dsquare-replay .dsquare-wordmark{animation:none;}
-  .dsquare-wordmark{background-position:50% 50%;filter:none;transform:none;}
+  .dsquare-wordmark{animation:none!important;}
+  .dsquare-wordmark{background-position:50% 50%;filter:none;transform:none;transition:none;}
 }
