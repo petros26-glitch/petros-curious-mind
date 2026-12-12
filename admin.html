@@ -82,7 +82,7 @@
     </div>
   </section>
   <section class="update-tab-panel" id="update-tab-settings" hidden>
-    <div class="admin-panel"><h3>Draft website settings</h3><p class="update-help">Settings are saved as draft changes. Only public, non-secret configuration belongs here. Passwords, API keys, and private credentials are blocked.</p>
+    <div class="admin-panel"><h3>Draft website settings</h3><p class="update-help">Settings are saved as draft changes. Only public, non-secret configuration belongs here. Passwords, API keys, and private credentials are blocked. Supported keys include <code>appearance.default_mode</code> (light/dark), <code>appearance.default_theme</code> (olive/forest/terracotta/wine/charcoal), <code>site.announcement</code>, <code>site.footer_tagline</code>, <code>features.back_to_top</code>, and <code>features.personalisation</code>.</p>
       <div class="admin-field"><label for="updateSettingKey">Setting key</label><input id="updateSettingKey" maxlength="100" placeholder="e.g. theme.mode"></div>
       <div class="admin-field"><label for="updateSettingValue">Value (JSON)</label><textarea id="updateSettingValue" rows="4" spellcheck="false" placeholder='"dark" or {"enabled":true}'></textarea></div>
       <label class="update-inline-check"><input type="checkbox" id="updateSettingPublic" checked> Public website setting</label>
