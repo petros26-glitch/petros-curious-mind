@@ -111,7 +111,7 @@
         /(^|\/)\.env($|\.)/i.test(path) || path.includes("\\")) return false;
       if (/^(supabase|\.github|scripts|share-service|node_modules)(\/|$)/i.test(path)) return false;
       if (/^(package\.json|package-lock\.json|render\.yaml)$/i.test(path)) return false;
-      const extension = path.split(".").pop().toLowerCase();
+      const extension = path.split(".").pop()?.toLowerCase() || "";
       return ["html","css","js","mjs","json","txt","xml","md","svg","webmanifest"].includes(extension);
     }
     async function loadFiles() {
