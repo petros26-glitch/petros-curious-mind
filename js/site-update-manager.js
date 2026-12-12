@@ -84,9 +84,12 @@
       const title=prompt("Give this website update a short title:");
       if(!title || !title.trim()) return;
       const {data:{user}}=await db.auth.getUser();
-      const {data:baseline,error:baselineError}=await db.functions.invoke("site-update-publisher",{body:{action:"prepare"}});
-      if(baselineError || !baseline?.base_commit_sha){alert("Could not capture the current production version. Please try again. "+(baselineError?.message||""));return;}
-      const {data,error}=await db.from("site_updates").insert({title:title.trim(),created_by:user?.id||null,category:"mixed",status:"draft",base_commit_sha:baseline.base_commit_sha}).select("*").single();
+      let baselineSha=null;
+      try {
+        const response=await fetch("https://api.github.com/repos/petros26-glitch/petros-curious-mind/git/ref/heads/main",{headers:{Accept:"application/vnd.github+json"}});
+        if(response.ok){const ref=await response.json();baselineSha=ref?.object?.sha||null;}
+      } catch (_) {}
+      const {data,error}=await db.from("site_updates").insert({title:title.trim(),created_by:user?.id||null,category:"mixed",status:"draft",base_commit_sha:baselineSha}).select("*").single();
       if(error){alert("Could not create update: "+error.message);return;}
       state.update=data; state.files=[]; state.settings=[];
       $("updateTitle").value=data.title; $("updateSummary").value=""; $("updateCategory").value="mixed";
@@ -189,6 +192,17 @@
       if(!state.update)return status("updatePublishMessage","Create or open an update first.",true);
       await Promise.all([loadFiles(),loadSettings()]);
       if(!state.files.length&&!state.settings.length)return status("updatePublishMessage","Add at least one file or setting change before validation.",true);
+      if(!state.update.base_commit_sha){
+        try {
+          const response=await fetch("https://api.github.com/repos/petros26-glitch/petros-curious-mind/git/ref/heads/main",{headers:{Accept:"application/vnd.github+json"}});
+          if(!response.ok) throw new Error("GitHub could not provide the current production version.");
+          const ref=await response.json(); const sha=ref?.object?.sha;
+          if(!sha) throw new Error("Production version could not be identified.");
+          const saved=await db.from("site_updates").update({base_commit_sha:sha,updated_at:new Date().toISOString()}).eq("id",state.update.id);
+          if(saved.error) throw saved.error;
+          state.update.base_commit_sha=sha;
+        } catch(error) { return status("updatePublishMessage","Cannot mark this draft ready until its production baseline is captured: "+(error.message||"Unknown error"),true); }
+      }
       const {error}=await db.from("site_updates").update({status:"ready",updated_at:new Date().toISOString()}).eq("id",state.update.id);
       if(error)return status("updatePublishMessage",error.message,true);
       state.update.status="ready";status("updatePublishMessage","Validation passed. This update is ready for publishing.");await renderPreview();await loadUpdates();
