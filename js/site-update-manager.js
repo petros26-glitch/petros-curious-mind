@@ -51,7 +51,7 @@
         const stateLabel = safeText("span", item.status.replaceAll("_"," "), "update-status"); info.append(stateLabel);
         const actions = document.createElement("div"); actions.className = "update-row-actions";
         actions.append(button("Open", () => openUpdate(item.id)));
-        if (["published","failed","recovery_pending"].includes(item.status)) {
+        if (["published","recovery_pending"].includes(item.status)) {
           actions.append(button("Restore Previous Version", async () => {
             if (!confirm("Restore the website files and settings that were in place before this update?")) return;
             const {data,error}=await db.functions.invoke("site-update-publisher",{body:{action:"recover",update_id:item.id}});
