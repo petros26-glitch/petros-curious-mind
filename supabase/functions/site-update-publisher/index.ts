@@ -29,6 +29,20 @@ function validPath(path: string) {
   const extension = path.split(".").pop().toLowerCase();
   return ["html","css","js","mjs","json","txt","xml","md","svg","webmanifest"].includes(extension);
 }
+function containsSecret(value: string) {
+  const patterns = [
+    /\bsb_secret_[A-Za-z0-9_-]{20,}\b/i,
+    /\bgithub_pat_[A-Za-z0-9_]{20,}\b/i,
+    /\bgh[pousr]_[A-Za-z0-9]{20,}\b/i,
+    /\b(?:re|sk_live|sk_test)_[A-Za-z0-9]{20,}\b/i,
+    /SUPABASE_SERVICE_ROLE_KEY\s*[:=]/i,
+    /GITHUB_ACTIONS_TOKEN\s*[:=]/i,
+    /RESEND_API_KEY\s*[:=]/i,
+    /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,
+    /Authorization\s*:\s*Bearer\s+[A-Za-z0-9._-]{20,}/i
+  ];
+  return patterns.some(pattern => pattern.test(value));
+}
 async function rest(table: string, query: string, method = "GET", body?: unknown, prefer = "") {
   const response = await fetch(`${PROJECT_URL}/rest/v1/${table}${query ? "?" + query : ""}`, {
     method,
@@ -216,7 +230,13 @@ Deno.serve(async (req: Request) => {
     const files = await rest("site_update_files","select=id,path,operation,content,base_blob_sha&update_id=eq."+update.id);
     const settings = await rest("site_update_settings","select=id,setting_key,setting_value,is_public&update_id=eq."+update.id);
     if ((!files?.length) && (!settings?.length)) throw new Error("This update contains no changes.");
-    for (const f of files || []) if (!validPath(f.path)) throw new Error("Unsafe file path rejected: "+f.path);
+    for (const f of files || []) {
+      if (!validPath(f.path)) throw new Error("This publisher only supports approved static-site text files: "+f.path);
+      if (f.operation === "upsert" && containsSecret(f.content || "")) throw new Error("A possible secret or private credential was detected in "+f.path+". Remove it before publishing.");
+    }
+    for (const item of settings || []) {
+      if (containsSecret(JSON.stringify(item.setting_value))) throw new Error("A possible secret or private credential was detected in setting "+item.setting_key+".");
+    }
     let currentHead = await head();
     if (update.base_commit_sha && update.base_commit_sha !== currentHead && files?.length) {
       const comparison = await gh(`/repos/${REPO}/compare/${update.base_commit_sha}...${currentHead}`);
