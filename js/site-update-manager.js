@@ -99,7 +99,7 @@
       if(!state.update) return status("updateDetailsMessage","Create or open an update first.",true);
       const title=$("updateTitle").value.trim();
       if(!title) return status("updateDetailsMessage","Enter an update title.",true);
-      if(!["draft","ready","failed"].includes(state.update.status)) return status("updateDetailsMessage","Published or recovered updates are locked. Create a new update to make further changes.",true);
+      if(!["draft","ready"].includes(state.update.status)) return status("updateDetailsMessage","Published or recovered updates are locked. Create a new update to make further changes.",true);
       const patch={title,summary:$("updateSummary").value.trim(),category:$("updateCategory").value,status:"draft",updated_at:new Date().toISOString()};
       const {data,error}=await db.from("site_updates").update(patch).eq("id",state.update.id).select("*").single();
       if(error) return status("updateDetailsMessage",error.message,true);
