@@ -51,6 +51,16 @@
         const stateLabel = safeText("span", item.status.replaceAll("_"," "), "update-status"); info.append(stateLabel);
         const actions = document.createElement("div"); actions.className = "update-row-actions";
         actions.append(button("Open", () => openUpdate(item.id)));
+        if (["published","failed","recovery_pending"].includes(item.status)) {
+          actions.append(button("Restore Previous Version", async () => {
+            if (!confirm("Restore the website files and settings that were in place before this update?")) return;
+            const {data,error}=await db.functions.invoke("site-update-publisher",{body:{action:"recover",update_id:item.id}});
+            if(error) alert("Recovery request failed: "+error.message);
+            else alert(data?.message||"Recovery request completed.");
+            await loadUpdates();
+            if(state.update?.id===item.id) await openUpdate(item.id);
+          }, true));
+        }
         if (item.status === "draft" || item.status === "ready" || item.status === "failed") {
           actions.append(button("Cancel", async () => {
             if (!confirm("Cancel this update draft? Its history will be retained.")) return;
@@ -74,7 +84,9 @@
       const title=prompt("Give this website update a short title:");
       if(!title || !title.trim()) return;
       const {data:{user}}=await db.auth.getUser();
-      const {data,error}=await db.from("site_updates").insert({title:title.trim(),created_by:user?.id||null,category:"mixed",status:"draft"}).select("*").single();
+      const {data:baseline,error:baselineError}=await db.functions.invoke("site-update-publisher",{body:{action:"prepare"}});
+      if(baselineError || !baseline?.base_commit_sha){alert("Could not capture the current production version. Please try again. "+(baselineError?.message||""));return;}
+      const {data,error}=await db.from("site_updates").insert({title:title.trim(),created_by:user?.id||null,category:"mixed",status:"draft",base_commit_sha:baseline.base_commit_sha}).select("*").single();
       if(error){alert("Could not create update: "+error.message);return;}
       state.update=data; state.files=[]; state.settings=[];
       $("updateTitle").value=data.title; $("updateSummary").value=""; $("updateCategory").value="mixed";
