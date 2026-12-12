@@ -73,7 +73,7 @@
       <p class="admin-message" id="updateDetailsMessage" role="status"></p>
     </div>
     <div class="admin-panel">
-      <h3>Website file changes</h3><p class="update-help">Add text-based website files such as HTML, CSS, JavaScript, JSON, or Markdown. Each change stays in this draft until publishing.</p>
+      <h3>Website file changes</h3><p class="update-help">Add text-based static-site files such as HTML, CSS, JavaScript, JSON, Markdown, or SVG. Each change stays in this draft until publishing. Supabase database migrations, Edge Functions, GitHub workflows, and binary images are deliberately excluded from this publisher and require their own controlled deployment process.</p>
       <div class="admin-field"><label for="updateFilePath">Repository file path</label><input id="updateFilePath" maxlength="240" placeholder="e.g. css/style.css"></div>
       <div class="admin-field"><label for="updateFileOperation">Action</label><select id="updateFileOperation"><option value="upsert">Create or replace file</option><option value="delete">Delete file</option></select></div>
       <div class="admin-field"><label for="updateFileContent">Complete file content</label><textarea id="updateFileContent" rows="12" spellcheck="false" placeholder="Paste the complete file content here. Leave empty only when deleting a file."></textarea></div>
