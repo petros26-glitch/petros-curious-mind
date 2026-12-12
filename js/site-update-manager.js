@@ -107,10 +107,10 @@
     }
     function validPath(path) {
       if (!/^[A-Za-z0-9._/-]+$/.test(path) || path.length > 240 || path.startsWith("/") ||
-        /(^|\\/)\\.\\.?($|\\/)/.test(path) || /(^|\\/)\\.git(\\/|$)/i.test(path) ||
-        /(^|\\/)\\.env($|\\.)/i.test(path) || path.includes("\\\\")) return false;
-      if (/^(supabase|\\.github|scripts|share-service|node_modules)(\\/|$)/i.test(path)) return false;
-      if (/^(package\\.json|package-lock\\.json|render\\.yaml)$/i.test(path)) return false;
+        /(^|\/)\.\.?($|\/)/.test(path) || /(^|\/)\.git(\/|$)/i.test(path) ||
+        /(^|\/)\.env($|\.)/i.test(path) || path.includes("\\")) return false;
+      if (/^(supabase|\.github|scripts|share-service|node_modules)(\/|$)/i.test(path)) return false;
+      if (/^(package\.json|package-lock\.json|render\.yaml)$/i.test(path)) return false;
       const extension = path.split(".").pop().toLowerCase();
       return ["html","css","js","mjs","json","txt","xml","md","svg","webmanifest"].includes(extension);
     }
