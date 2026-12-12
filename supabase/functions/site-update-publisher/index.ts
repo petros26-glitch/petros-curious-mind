@@ -180,6 +180,7 @@ Deno.serve(async (req: Request) => {
   if (!authorization.startsWith("Bearer ")) return reply({error:"Sign-in required."},401,origin);
   let actorId: string | null = null;
   let activeUpdateId: string | null = null;
+  let shouldAutoRecover = false;
   try {
     const auth = await fetch(PROJECT_URL + "/auth/v1/user",{headers:{apikey:ANON_KEY,Authorization:authorization}});
     if (!auth.ok) return reply({error:"Your sign-in session is invalid or expired."},401,origin);
@@ -199,7 +200,7 @@ Deno.serve(async (req: Request) => {
     const update = rows?.[0];
     if (!update) return reply({error:"Update draft not found."},404,origin);
     if (action === "recover") {
-      if (!["published","failed","recovery_pending"].includes(update.status)) return reply({error:"Only a published or failed update can be recovered."},409,origin);
+      if (!["published","recovery_pending"].includes(update.status)) return reply({error:"Only a published update or an update awaiting recovery can be restored."},409,origin);
       const availableSnapshots = await rest("site_update_snapshots","select=id&update_id=eq."+update.id);
       if (!availableSnapshots?.length) return reply({error:"No recovery snapshot exists for this update, so there is nothing safe to restore."},409,origin);
       const sha = await recover(update,user.id,false);
@@ -230,10 +231,14 @@ Deno.serve(async (req: Request) => {
       });
     }
     if (fileSnapshots.length) await rest("site_update_snapshots","","POST",fileSnapshots,"return=minimal");
-    if (settings?.length) await applySettings(update.id,settings,user.id);
+    if (settings?.length) {
+      shouldAutoRecover = true;
+      await applySettings(update.id,settings,user.id);
+    }
     let commitSha:string|null = null;
     if (files?.length) {
       commitSha = await makeCommit(currentHead,files.map((f:any)=>({path:f.path,operation:f.operation,content:f.content})),`Website update: ${update.title}`);
+      shouldAutoRecover = true;
       await history(update.id,"commit_created","success",user.id,{message:"One production commit contains all selected file changes."},commitSha);
     }
     const verified = files?.length ? await verifyChanges(files) : true;
@@ -265,7 +270,7 @@ Deno.serve(async (req: Request) => {
         const currentRows = await rest("site_updates","select=*&id=eq."+activeUpdateId+"&limit=1");
         const currentUpdate = currentRows?.[0];
         const snapshots = await rest("site_update_snapshots","select=id&update_id=eq."+activeUpdateId);
-        if (currentUpdate?.status === "publishing" && snapshots?.length &&
+        if (currentUpdate?.status === "publishing" && snapshots?.length && shouldAutoRecover &&
             (currentUpdate.recovery_mode === "automatic_and_manual" || currentUpdate.recovery_mode === "automatic_only")) {
           try {
             await recover(currentUpdate,actorId,true);
@@ -276,7 +281,7 @@ Deno.serve(async (req: Request) => {
             return reply({success:false,recovery_pending:true,message:"Publishing failed and automatic recovery needs attention. Use the manual recovery control."},502,origin);
           }
         }
-        await rest("site_updates","id=eq."+activeUpdateId,"PATCH",{status:"failed",last_error:message,updated_at:new Date().toISOString()},"return=minimal");
+        await rest("site_updates","id=eq."+activeUpdateId,"PATCH",{status:snapshots?.length?"recovery_pending":"failed",last_error:message,updated_at:new Date().toISOString()},"return=minimal");
         await history(activeUpdateId,"publish_failed","error",actorId,{message});
       } catch (_) {}
     }
