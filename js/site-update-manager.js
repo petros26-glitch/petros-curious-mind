@@ -124,8 +124,9 @@
         const row=document.createElement("article");row.className="update-row";
         const info=document.createElement("div");info.append(safeText("strong",file.path),safeText("small",file.operation==="delete"?"File will be deleted":"File will be created or replaced"));
         const actions=document.createElement("div");actions.className="update-row-actions";
-        if(file.operation==="upsert") actions.append(button("Edit",()=>{$("updateFilePath").value=file.path;$("updateFileOperation").value=file.operation;$("updateFileContent").value=file.content;}));
-        actions.append(button("Remove change",async()=>{
+        const canEdit=["draft","ready","failed"].includes(state.update.status);
+        if(file.operation==="upsert" && canEdit) actions.append(button("Edit",()=>{$("updateFilePath").value=file.path;$("updateFileOperation").value=file.operation;$("updateFileContent").value=file.content;}));
+        if(canEdit) actions.append(button("Remove change",async()=>{
           const {error}=await db.from("site_update_files").delete().eq("id",file.id);
           if(error) status("updateFileMessage",error.message,true); else {await loadFiles();renderPreview();}
         },true));
@@ -159,8 +160,9 @@
         const row=document.createElement("article");row.className="update-row";
         const info=document.createElement("div");info.append(safeText("strong",item.setting_key),safeText("small",JSON.stringify(item.setting_value)+(item.is_public?" · Public":" · Admin-only")));
         const actions=document.createElement("div");actions.className="update-row-actions";
-        actions.append(button("Edit",()=>{$("updateSettingKey").value=item.setting_key;$("updateSettingValue").value=JSON.stringify(item.setting_value,null,2);$("updateSettingPublic").checked=item.is_public;}));
-        actions.append(button("Remove change",async()=>{const {error}=await db.from("site_update_settings").delete().eq("id",item.id);if(error)status("updateSettingMessage",error.message,true);else{await loadSettings();renderPreview();}},true));
+        const canEdit=["draft","ready","failed"].includes(state.update.status);
+        if(canEdit) actions.append(button("Edit",()=>{$("updateSettingKey").value=item.setting_key;$("updateSettingValue").value=JSON.stringify(item.setting_value,null,2);$("updateSettingPublic").checked=item.is_public;}));
+        if(canEdit) actions.append(button("Remove change",async()=>{const {error}=await db.from("site_update_settings").delete().eq("id",item.id);if(error)status("updateSettingMessage",error.message,true);else{await loadSettings();renderPreview();}},true));
         row.append(info,actions);target.append(row);
       });
     }
