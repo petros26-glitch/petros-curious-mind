@@ -225,6 +225,15 @@ Deno.serve(async (req: Request) => {
       return reply({success:true,message:"Recovery completed. Previous website files and settings were restored.",commit_sha:sha},200,origin);
     }
     if (update.status !== "ready") return reply({error:"Validate the draft and mark it Ready before publishing."},409,origin);
+    let repositoryAccess:any;
+    try {
+      repositoryAccess = await gh(`/repos/${REPO}`);
+    } catch (_) {
+      return reply({error:"The configured GitHub token cannot access this repository. Check the GITHUB_ACTIONS_TOKEN secret."},403,origin);
+    }
+    if (!repositoryAccess?.permissions?.push) {
+      return reply({error:"The configured GitHub token needs repository Contents: Read and write permission before it can publish updates."},403,origin);
+    }
     await rest("site_updates","id=eq."+update.id,"PATCH",{status:"publishing",updated_at:new Date().toISOString(),last_error:null},"return=minimal");
     await history(update.id,"publish_requested","running",user.id,{message:"Administrator requested a production publish."});
     const files = await rest("site_update_files","select=id,path,operation,content,base_blob_sha&update_id=eq."+update.id);
