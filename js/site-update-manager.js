@@ -61,7 +61,7 @@
             if(state.update?.id===item.id) await openUpdate(item.id);
           }, true));
         }
-        if (item.status === "draft" || item.status === "ready" || item.status === "failed") {
+        if (item.status === "draft" || item.status === "ready") {
           actions.append(button("Cancel", async () => {
             if (!confirm("Cancel this update draft? Its history will be retained.")) return;
             const { error: e } = await db.from("site_updates").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",item.id);
@@ -99,6 +99,7 @@
       if(!state.update) return status("updateDetailsMessage","Create or open an update first.",true);
       const title=$("updateTitle").value.trim();
       if(!title) return status("updateDetailsMessage","Enter an update title.",true);
+      if(!["draft","ready","failed"].includes(state.update.status)) return status("updateDetailsMessage","Published or recovered updates are locked. Create a new update to make further changes.",true);
       const patch={title,summary:$("updateSummary").value.trim(),category:$("updateCategory").value,status:"draft",updated_at:new Date().toISOString()};
       const {data,error}=await db.from("site_updates").update(patch).eq("id",state.update.id).select("*").single();
       if(error) return status("updateDetailsMessage",error.message,true);
@@ -133,6 +134,7 @@
     }
     async function saveFile() {
       if(!state.update) return status("updateFileMessage","Create or open an update first.",true);
+      if(!["draft","ready","failed"].includes(state.update.status)) return status("updateFileMessage","This update is locked. Create a new draft to change website files.",true);
       const path=$("updateFilePath").value.trim(), operation=$("updateFileOperation").value, content=$("updateFileContent").value;
       if(!validPath(path)) return status("updateFileMessage","Enter a safe repository-relative file path. Paths cannot include traversal, .git, or .env files.",true);
       if(operation==="upsert" && !content.trim()) return status("updateFileMessage","Paste the complete file content, or choose Delete file.",true);
@@ -164,6 +166,7 @@
     }
     async function saveSetting() {
       if(!state.update)return status("updateSettingMessage","Create or open an update first.",true);
+      if(!["draft","ready","failed"].includes(state.update.status)) return status("updateSettingMessage","This update is locked. Create a new draft to change website settings.",true);
       const key=$("updateSettingKey").value.trim().toLowerCase();
       if(!/^[a-z][a-z0-9_.-]{1,99}$/.test(key)||/(secret|password|token|credential|private)/.test(key))
         return status("updateSettingMessage","Use a valid public setting key. Secret or credential-like keys are blocked.",true);
@@ -190,6 +193,7 @@
     }
     async function markReady() {
       if(!state.update)return status("updatePublishMessage","Create or open an update first.",true);
+      if(!["draft","ready","failed"].includes(state.update.status)) return status("updatePublishMessage","Only an unpublished draft can be validated.",true);
       await Promise.all([loadFiles(),loadSettings()]);
       if(!state.files.length&&!state.settings.length)return status("updatePublishMessage","Add at least one file or setting change before validation.",true);
       if(!state.update.base_commit_sha){
