@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://petroscuriousmind.name.ng/sitemap.xml
