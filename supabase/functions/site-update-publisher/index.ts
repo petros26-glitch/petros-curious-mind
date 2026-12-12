@@ -200,6 +200,8 @@ Deno.serve(async (req: Request) => {
     if (!update) return reply({error:"Update draft not found."},404,origin);
     if (action === "recover") {
       if (!["published","failed","recovery_pending"].includes(update.status)) return reply({error:"Only a published or failed update can be recovered."},409,origin);
+      const availableSnapshots = await rest("site_update_snapshots","select=id&update_id=eq."+update.id);
+      if (!availableSnapshots?.length) return reply({error:"No recovery snapshot exists for this update, so there is nothing safe to restore."},409,origin);
       const sha = await recover(update,user.id,false);
       return reply({success:true,message:"Recovery completed. Previous website files and settings were restored.",commit_sha:sha},200,origin);
     }
