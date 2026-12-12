@@ -141,7 +141,7 @@
       if(!state.update) return status("updateFileMessage","Create or open an update first.",true);
       if(!["draft","ready","failed"].includes(state.update.status)) return status("updateFileMessage","This update is locked. Create a new draft to change website files.",true);
       const path=$("updateFilePath").value.trim(), operation=$("updateFileOperation").value, content=$("updateFileContent").value;
-      if(!validPath(path)) return status("updateFileMessage","Enter a supported static-site file path. Supabase, GitHub workflow, build-script, secret, and binary-file paths are blocked.",true);
+      if(!validPath(path)) return status("updateFileMessage","Enter a safe repository-relative file path. Paths cannot include traversal, .git, or .env files.",true);
       if(operation==="upsert" && !content.trim()) return status("updateFileMessage","Paste the complete file content, or choose Delete file.",true);
       if(operation==="upsert" && content.length>300000) return status("updateFileMessage","This file exceeds the 300 KB draft limit.",true);
       const row={update_id:state.update.id,path,operation,content:operation==="delete"?null:content,updated_at:new Date().toISOString()};
