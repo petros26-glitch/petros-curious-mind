@@ -178,13 +178,17 @@ Deno.serve(async (req: Request) => {
   if (!PROJECT_URL || !ANON_KEY || !SERVICE_KEY || !GITHUB_TOKEN) return reply({error:"Publishing service is not fully configured. Check its server-side secrets."},500,origin);
   const authorization = req.headers.get("Authorization") || "";
   if (!authorization.startsWith("Bearer ")) return reply({error:"Sign-in required."},401,origin);
+  let actorId: string | null = null;
+  let activeUpdateId: string | null = null;
   try {
     const auth = await fetch(PROJECT_URL + "/auth/v1/user",{headers:{apikey:ANON_KEY,Authorization:authorization}});
     if (!auth.ok) return reply({error:"Your sign-in session is invalid or expired."},401,origin);
     const user = await auth.json();
+    actorId = user.id;
     const roles = await rest("user_roles","select=id&user_id=eq."+user.id+"&role=eq.admin&limit=1");
     if (!roles?.length) return reply({error:"Administrator access required."},403,origin);
     const body = await req.json();
+    activeUpdateId = typeof body?.update_id === "string" ? body.update_id : null;
     const action = body?.action;
     if (action === "prepare") {
       const base = await head();
@@ -252,14 +256,27 @@ Deno.serve(async (req: Request) => {
     await history(update.id,"deploy_verified","success",user.id,{message:files?.length?"Live files match the draft and homepage smoke test passed.":"Settings saved successfully."},commitSha || undefined);
     return reply({success:true,message:files?.length?"Update committed and verified on the live website.":"Website settings saved successfully.",commit_sha:commitSha},200,origin);
   } catch (error) {
-    const message = String(error).replace(/(gh[pousr]_[A-Za-z0-9_]{20,}|Bearer\s+\S+)/g,"[redacted]").slice(0,900);
+    const message = String(error).replace(/(gh[pousr]_[A-Za-z0-9_]{20,}|Bearer\\s+\\S+)/g,"[redacted]").slice(0,900);
     console.error("site-update-publisher:",message);
-    try {
-      const id = (await req.clone().json()).update_id;
-      if (id) {
-        await rest("site_updates","id=eq."+id,"PATCH",{status:"failed",last_error:message,updated_at:new Date().toISOString()},"return=minimal");
-      }
-    } catch (_) {}
+    if (activeUpdateId && actorId) {
+      try {
+        const currentRows = await rest("site_updates","select=*&id=eq."+activeUpdateId+"&limit=1");
+        const currentUpdate = currentRows?.[0];
+        const snapshots = await rest("site_update_snapshots","select=id&update_id=eq."+activeUpdateId);
+        if (currentUpdate?.status === "publishing" && snapshots?.length &&
+            (currentUpdate.recovery_mode === "automatic_and_manual" || currentUpdate.recovery_mode === "automatic_only")) {
+          try {
+            await recover(currentUpdate,actorId,true);
+            return reply({success:false,recovered:true,message:"Publishing encountered an error. The previous website version and settings were automatically restored."},502,origin);
+          } catch (recoveryError) {
+            await history(activeUpdateId,"recovery_failed","error",actorId,{message:String(recoveryError).slice(0,500)});
+            await rest("site_updates","id=eq."+activeUpdateId,"PATCH",{status:"recovery_pending",last_error:"Automatic recovery needs attention: "+String(recoveryError).slice(0,350),updated_at:new Date().toISOString()},"return=minimal");
+            return reply({success:false,recovery_pending:true,message:"Publishing failed and automatic recovery needs attention. Use the manual recovery control."},502,origin);
+          }
+        }
+        await rest("site_updates","id=eq."+activeUpdateId,"PATCH",{status:"failed",last_error:message,updated_at:new Date().toISOString()},"return=minimal");
+        await history(activeUpdateId,"publish_failed","error",actorId,{message});
+      } catch (_) {}
+    }
     return reply({error:message},500,origin);
-  }
-});
+  }});
