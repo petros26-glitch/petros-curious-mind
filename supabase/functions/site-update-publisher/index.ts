@@ -1,0 +1,265 @@
+import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+
+const PROJECT_URL = Deno.env.get("SUPABASE_URL")!;
+const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const GITHUB_TOKEN = Deno.env.get("GITHUB_ACTIONS_TOKEN")!;
+const REPO = "petros26-glitch/petros-curious-mind";
+const RENDER_ORIGIN = "https://petros-curious-mind-test.onrender.com";
+const ALLOWED_ORIGINS = new Set(["https://petroscuriousmind.name.ng","https://www.petroscuriousmind.name.ng","https://petros-curious-mind-test.onrender.com"]);
+const cors = {
+  "Access-Control-Allow-Origin": "https://petroscuriousmind.name.ng",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin"
+};
+
+function reply(body: Record<string, unknown>, status = 200, origin = "https://petroscuriousmind.name.ng") {
+  return new Response(JSON.stringify(body), { status, headers: { ...cors, "Access-Control-Allow-Origin": origin, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+}
+function b64(text: string) { return btoa(unescape(encodeURIComponent(text))); }
+function unb64(value: string) { return new TextDecoder().decode(Uint8Array.from(atob(value.replace(/\s/g,"")), c => c.charCodeAt(0))); }
+function validPath(path: string) {
+  return typeof path === "string" && path.length > 0 && path.length <= 240 &&
+    /^[A-Za-z0-9._/-]+$/.test(path) && !path.startsWith("/") &&
+    !/(^|\/)\.\.?($|\/)/.test(path) && !/(^|\/)\.git(\/|$)/i.test(path) &&
+    !/(^|\/)\.env($|\.)/i.test(path) && !path.includes("\\");
+}
+async function rest(table: string, query: string, method = "GET", body?: unknown, prefer = "") {
+  const response = await fetch(`${PROJECT_URL}/rest/v1/${table}${query ? "?" + query : ""}`, {
+    method,
+    headers: {
+      apikey: SERVICE_KEY, Authorization: "Bearer " + SERVICE_KEY,
+      "Content-Type": "application/json",
+      ...(prefer ? { Prefer: prefer } : {})
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`Database request failed (${response.status}): ${text.slice(0,500)}`);
+  return text ? JSON.parse(text) : null;
+}
+async function gh(path: string, method = "GET", body?: unknown) {
+  const response = await fetch("https://api.github.com" + path, {
+    method,
+    headers: {
+      Accept: "application/vnd.github+json", Authorization: "Bearer " + GITHUB_TOKEN,
+      "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json"
+    },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  });
+  const text = await response.text();
+  let data: any = null; try { data = text ? JSON.parse(text) : null; } catch { data = { message: text }; }
+  if (!response.ok) throw new Error(`GitHub request failed (${response.status}): ${data?.message || text.slice(0,300)}`);
+  return data;
+}
+async function history(updateId: string, eventType: string, status: string, actorId: string, details: Record<string, unknown> = {}, commitSha?: string) {
+  await rest("site_update_history", "", "POST", {
+    update_id: updateId, event_type: eventType, status, actor_id: actorId,
+    details, ...(commitSha ? { commit_sha: commitSha } : {})
+  }, "return=minimal");
+}
+async function head() {
+  const ref = await gh(`/repos/${REPO}/git/ref/heads/main`);
+  return ref.object.sha as string;
+}
+async function currentFile(path: string, sha: string): Promise<{exists:boolean;content:string|null;blobSha:string|null}> {
+  try {
+    const file = await gh(`/repos/${REPO}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`);
+    if (file.type !== "file" || !file.content) throw new Error("Only regular text files are supported.");
+    return { exists:true, content:unb64(file.content), blobSha:file.sha };
+  } catch (error) {
+    if (String(error).includes("GitHub request failed (404)")) return { exists:false,content:null,blobSha:null };
+    throw error;
+  }
+}
+async function makeCommit(parentSha: string, changes: Array<{path:string;operation:string;content:string|null}>, message: string) {
+  const parent = await gh(`/repos/${REPO}/git/commits/${parentSha}`);
+  const tree: any[] = [];
+  for (const change of changes) {
+    if (!validPath(change.path)) throw new Error("Unsafe file path rejected: " + change.path);
+    if (change.operation === "delete") {
+      tree.push({ path:change.path, mode:"100644", type:"blob", sha:null });
+    } else {
+      if (typeof change.content !== "string") throw new Error("Missing file content for " + change.path);
+      const blob = await gh(`/repos/${REPO}/git/blobs`, "POST", { content:b64(change.content), encoding:"base64" });
+      tree.push({ path:change.path, mode:"100644", type:"blob", sha:blob.sha });
+    }
+  }
+  const newTree = await gh(`/repos/${REPO}/git/trees`, "POST", { base_tree:parent.tree.sha, tree });
+  const commit = await gh(`/repos/${REPO}/git/commits`, "POST", { message, tree:newTree.sha, parents:[parentSha] });
+  await gh(`/repos/${REPO}/git/refs/heads/main`, "PATCH", { sha:commit.sha, force:false });
+  return commit.sha as string;
+}
+async function verifyChanges(changes: Array<{path:string;operation:string;content:string|null}>) {
+  const deadline = Date.now() + 65000;
+  while (Date.now() < deadline) {
+    try {
+      const home = await fetch(RENDER_ORIGIN + "/?pcm_verify=" + Date.now(), { cache:"no-store" });
+      if (!home.ok) throw new Error("Homepage returned " + home.status);
+      let all = true;
+      for (const change of changes) {
+        const url = RENDER_ORIGIN + "/" + change.path.split("/").map(encodeURIComponent).join("/") + "?pcm_verify=" + Date.now();
+        const response = await fetch(url, { cache:"no-store" });
+        if (change.operation === "delete") {
+          if (response.status !== 404) all = false;
+        } else {
+          if (!response.ok) { all = false; continue; }
+          const live = await response.text();
+          if (live !== change.content) all = false;
+        }
+      }
+      if (all) return true;
+    } catch (_) { /* retry until the bounded verification window ends */ }
+    await new Promise(resolve => setTimeout(resolve, 5000));
+  }
+  return false;
+}
+async function applySettings(updateId: string, settings: any[], actorId: string) {
+  for (const item of settings) {
+    const current = await rest("site_settings", "select=setting_key,setting_value,is_public,updated_by,updated_at&setting_key=eq." + encodeURIComponent(item.setting_key));
+    await rest("site_update_snapshots", "", "POST", {
+      update_id:updateId,snapshot_kind:"setting",target:item.setting_key,
+      previous_operation:null,previous_content:null,
+      previous_value: current?.length ? current[0].setting_value : null,
+      previous_is_public: current?.length ? current[0].is_public : null,
+      previous_existed: Boolean(current?.length)
+    }, "return=minimal");
+    await rest("site_settings", "on_conflict=setting_key", "POST", {
+      setting_key:item.setting_key,setting_value:item.setting_value,is_public:item.is_public,
+      updated_by:actorId,updated_at:new Date().toISOString()
+    }, "resolution=merge-duplicates,return=minimal");
+  }
+}
+async function restoreSettings(updateId: string) {
+  const snapshots = await rest("site_update_snapshots", "select=target,previous_value,previous_is_public,previous_existed&update_id=eq."+updateId+"&snapshot_kind=eq.setting");
+  for (const snapshot of snapshots || []) {
+    if (snapshot.previous_existed === false) {
+      await rest("site_settings", "setting_key=eq."+encodeURIComponent(snapshot.target), "DELETE");
+    } else {
+      await rest("site_settings", "on_conflict=setting_key", "POST", {
+        setting_key:snapshot.target,setting_value:snapshot.previous_value,
+        is_public:snapshot.previous_is_public ?? true,updated_at:new Date().toISOString()
+      }, "resolution=merge-duplicates,return=minimal");
+    }
+  }
+}
+async function restoreFiles(updateId: string) {
+  const snapshots = await rest("site_update_snapshots", "select=target,previous_operation,previous_content&update_id=eq."+updateId+"&snapshot_kind=eq.file");
+  const changes = (snapshots || []).map((s:any)=>({path:s.target,operation:s.previous_operation,content:s.previous_content}));
+  return changes;
+}
+async function recover(update: any, actorId: string, automatic = false) {
+  await history(update.id,"recovery_started","running",actorId,{automatic});
+  const restore = await restoreFiles(update.id);
+  let commitSha: string | null = null;
+  if (restore.length) {
+    const current = await head();
+    commitSha = await makeCommit(current,restore,`Restore website update: ${update.title}`);
+    const verified = await verifyChanges(restore);
+    if (!verified) throw new Error("The previous website files could not be verified after recovery.");
+  }
+  await restoreSettings(update.id);
+  await rest("site_updates","id=eq."+update.id,"PATCH",{
+    status:"rolled_back",last_error:null,updated_at:new Date().toISOString()
+  },"return=minimal");
+  await history(update.id,"recovery_completed","success",actorId,{automatic,message:"Previous file and setting values were restored."},commitSha || undefined);
+  return commitSha;
+}
+
+Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin") || "";
+  if (req.method === "OPTIONS") {
+    if (!ALLOWED_ORIGINS.has(origin)) return new Response(null,{status:403,headers:cors});
+    return new Response(null,{status:204,headers:{...cors,"Access-Control-Allow-Origin":origin}});
+  }
+  if (req.method !== "POST") return reply({error:"Method not allowed"},405);
+  if (!ALLOWED_ORIGINS.has(origin)) return reply({error:"Origin not allowed"},403);
+  if (!PROJECT_URL || !ANON_KEY || !SERVICE_KEY || !GITHUB_TOKEN) return reply({error:"Publishing service is not fully configured. Check its server-side secrets."},500,origin);
+  const authorization = req.headers.get("Authorization") || "";
+  if (!authorization.startsWith("Bearer ")) return reply({error:"Sign-in required."},401,origin);
+  try {
+    const auth = await fetch(PROJECT_URL + "/auth/v1/user",{headers:{apikey:ANON_KEY,Authorization:authorization}});
+    if (!auth.ok) return reply({error:"Your sign-in session is invalid or expired."},401,origin);
+    const user = await auth.json();
+    const roles = await rest("user_roles","select=id&user_id=eq."+user.id+"&role=eq.admin&limit=1");
+    if (!roles?.length) return reply({error:"Administrator access required."},403,origin);
+    const body = await req.json();
+    const action = body?.action;
+    if (action === "prepare") {
+      const base = await head();
+      return reply({success:true,base_commit_sha:base,message:"Draft baseline captured."},200,origin);
+    }
+    if (!["publish","recover"].includes(action) || typeof body.update_id !== "string") return reply({error:"Invalid request."},400,origin);
+    const rows = await rest("site_updates","select=*&id=eq."+body.update_id+"&limit=1");
+    const update = rows?.[0];
+    if (!update) return reply({error:"Update draft not found."},404,origin);
+    if (action === "recover") {
+      if (!["published","failed","recovery_pending"].includes(update.status)) return reply({error:"Only a published or failed update can be recovered."},409,origin);
+      const sha = await recover(update,user.id,false);
+      return reply({success:true,message:"Recovery completed. Previous website files and settings were restored.",commit_sha:sha},200,origin);
+    }
+    if (update.status !== "ready") return reply({error:"Validate the draft and mark it Ready before publishing."},409,origin);
+    await rest("site_updates","id=eq."+update.id,"PATCH",{status:"publishing",updated_at:new Date().toISOString(),last_error:null},"return=minimal");
+    await history(update.id,"publish_requested","running",user.id,{message:"Administrator requested a production publish."});
+    const files = await rest("site_update_files","select=id,path,operation,content,base_blob_sha&update_id=eq."+update.id);
+    const settings = await rest("site_update_settings","select=id,setting_key,setting_value,is_public&update_id=eq."+update.id);
+    if ((!files?.length) && (!settings?.length)) throw new Error("This update contains no changes.");
+    for (const f of files || []) if (!validPath(f.path)) throw new Error("Unsafe file path rejected: "+f.path);
+    let currentHead = await head();
+    if (update.base_commit_sha && update.base_commit_sha !== currentHead && files?.length) {
+      const comparison = await gh(`/repos/${REPO}/compare/${update.base_commit_sha}...${currentHead}`);
+      const changed = new Set((comparison.files || []).map((f:any)=>f.filename));
+      const conflicts = (files || []).map((f:any)=>f.path).filter((path:string)=>changed.has(path));
+      if (conflicts.length) throw new Error("Publish conflict: these files changed after this draft was created: "+conflicts.join(", ")+". Recreate or refresh the draft before publishing.");
+      if (comparison.status === "diverged" || comparison.too_large) throw new Error("The draft baseline cannot be safely compared with the current production branch.");
+    }
+    const fileSnapshots:any[] = [];
+    for (const file of files || []) {
+      const previous = await currentFile(file.path,currentHead);
+      fileSnapshots.push({
+        update_id:update.id,snapshot_kind:"file",target:file.path,
+        previous_operation:previous.exists?"upsert":"delete",
+        previous_content:previous.content,previous_value:null
+      });
+    }
+    if (fileSnapshots.length) await rest("site_update_snapshots","","POST",fileSnapshots,"return=minimal");
+    if (settings?.length) await applySettings(update.id,settings,user.id);
+    let commitSha:string|null = null;
+    if (files?.length) {
+      commitSha = await makeCommit(currentHead,files.map((f:any)=>({path:f.path,operation:f.operation,content:f.content})),`Website update: ${update.title}`);
+      await history(update.id,"commit_created","success",user.id,{message:"One production commit contains all selected file changes."},commitSha);
+    }
+    const verified = files?.length ? await verifyChanges(files) : true;
+    if (!verified) {
+      await rest("site_updates","id=eq."+update.id,"PATCH",{status:"recovery_pending",last_error:"Live deployment did not pass verification within the allowed window.",publish_commit_sha:commitSha,updated_at:new Date().toISOString()},"return=minimal");
+      if (update.recovery_mode === "automatic_and_manual" || update.recovery_mode === "automatic_only") {
+        try {
+          const rollbackSha = await recover({...update,status:"recovery_pending"},user.id,true);
+          return reply({success:false,recovered:true,message:"The deployment did not pass verification. The previous version was automatically restored.",commit_sha:commitSha,rollback_commit_sha:rollbackSha},502,origin);
+        } catch (recoveryError) {
+          await history(update.id,"recovery_failed","error",user.id,{message:String(recoveryError).slice(0,500)});
+          await rest("site_updates","id=eq."+update.id,"PATCH",{status:"recovery_pending",last_error:"Automatic recovery needs attention: "+String(recoveryError).slice(0,400)},"return=minimal");
+          return reply({success:false,recovery_pending:true,message:"Deployment verification failed and automatic recovery needs attention. Use the recovery control or inspect the update history."},502,origin);
+        }
+      }
+      return reply({success:false,recovery_pending:true,message:"Deployment verification failed. Manual recovery is available."},502,origin);
+    }
+    await rest("site_updates","id=eq."+update.id,"PATCH",{
+      status:"published",publish_commit_sha:commitSha,base_commit_sha:currentHead,
+      published_at:new Date().toISOString(),updated_at:new Date().toISOString(),last_error:null
+    },"return=minimal");
+    await history(update.id,"deploy_verified","success",user.id,{message:files?.length?"Live files match the draft and homepage smoke test passed.":"Settings saved successfully."},commitSha || undefined);
+    return reply({success:true,message:files?.length?"Update committed and verified on the live website.":"Website settings saved successfully.",commit_sha:commitSha},200,origin);
+  } catch (error) {
+    const message = String(error).replace(/(gh[pousr]_[A-Za-z0-9_]{20,}|Bearer\s+\S+)/g,"[redacted]").slice(0,900);
+    console.error("site-update-publisher:",message);
+    try {
+      const id = (await req.clone().json()).update_id;
+      if (id) {
+        await rest("site_updates","id=eq."+id,"PATCH",{status:"failed",last_error:message,updated_at:new Date().toISOString()},"return=minimal");
+      }
+    } catch (_) {}
+    return reply({error:message},500,origin);
+  }
+});

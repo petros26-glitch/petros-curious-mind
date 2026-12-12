@@ -1,0 +1,13 @@
+.update-manager-heading,.update-panel-heading,.update-publish-actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.update-manager-heading h2{margin:.2rem 0}.update-manager-heading p{max-width:680px}
+.update-manager-tabs{display:flex;gap:.5rem;overflow-x:auto;padding:.35rem 0 1rem}
+.update-manager-tabs button{flex:0 0 auto;border:1px solid var(--border-color,#d5dbe5);background:var(--card-bg,#fff);color:var(--text-color,inherit);border-radius:999px;padding:.65rem .95rem;font:inherit;cursor:pointer}
+.update-manager-tabs button.active{background:var(--primary-color,#2457a7);color:#fff;border-color:transparent}
+.update-tab-panel[hidden]{display:none}.update-help,.update-manager-footnote{color:var(--muted-text,#667085);font-size:.92rem;line-height:1.6}
+.update-list{display:grid;gap:.7rem;margin-top:1rem}.update-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.9rem;border:1px solid var(--border-color,#d5dbe5);border-radius:12px}
+.update-row strong{display:block}.update-row small{display:block;color:var(--muted-text,#667085);margin-top:.25rem}
+.update-row-actions{display:flex;gap:.45rem;flex-wrap:wrap}.update-status{font-size:.75rem;border-radius:999px;padding:.2rem .55rem;background:var(--surface-muted,#eef1f5);display:inline-block;margin-left:.4rem}
+.update-inline-check{display:flex;align-items:center;gap:.55rem;margin:1rem 0}.update-preview-block{margin:.8rem 0;padding:.85rem;border:1px solid var(--border-color,#d5dbe5);border-radius:10px;overflow-wrap:anywhere}
+.update-preview-block pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-muted,#f5f6f8);padding:.8rem;border-radius:8px;font-size:.82rem}
+.update-publish-actions{justify-content:flex-start;margin-top:1.2rem}.update-manager-footnote{margin:1rem 0}
+@media(max-width:640px){.update-manager-heading{align-items:flex-start}.update-row{align-items:flex-start}.update-row-actions{width:100%}.update-row-actions button{flex:1}}
