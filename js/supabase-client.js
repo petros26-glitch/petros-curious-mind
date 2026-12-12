@@ -23,4 +23,18 @@
       }
     }
   );
+
+  // Public, non-secret site configuration is available to the website at runtime.
+  window.PCM.siteSettings = {};
+  window.PCM.siteSettingsReady = window.PCM.supabase
+    .from("site_settings")
+    .select("setting_key,setting_value")
+    .eq("is_public", true)
+    .then(({ data, error }) => {
+      if (!error && Array.isArray(data)) {
+        data.forEach((item) => { window.PCM.siteSettings[item.setting_key] = item.setting_value; });
+      }
+      return window.PCM.siteSettings;
+    })
+    .catch(() => window.PCM.siteSettings);
 })();
