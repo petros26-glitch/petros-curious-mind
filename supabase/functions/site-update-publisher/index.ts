@@ -121,7 +121,9 @@ async function applySettings(updateId: string, settings: any[], actorId: string)
     await rest("site_update_snapshots", "", "POST", {
       update_id:updateId,snapshot_kind:"setting",target:item.setting_key,
       previous_operation:null,previous_content:null,
-      previous_value: current?.length ? current[0].setting_value : null
+      previous_value: current?.length ? current[0].setting_value : null,
+      previous_is_public: current?.length ? current[0].is_public : null,
+      previous_existed: Boolean(current?.length)
     }, "return=minimal");
     await rest("site_settings", "on_conflict=setting_key", "POST", {
       setting_key:item.setting_key,setting_value:item.setting_value,is_public:item.is_public,
@@ -130,13 +132,14 @@ async function applySettings(updateId: string, settings: any[], actorId: string)
   }
 }
 async function restoreSettings(updateId: string) {
-  const snapshots = await rest("site_update_snapshots", "select=target,previous_value&update_id=eq."+updateId+"&snapshot_kind=eq.setting");
+  const snapshots = await rest("site_update_snapshots", "select=target,previous_value,previous_is_public,previous_existed&update_id=eq."+updateId+"&snapshot_kind=eq.setting");
   for (const snapshot of snapshots || []) {
-    if (snapshot.previous_value === null) {
+    if (snapshot.previous_existed === false) {
       await rest("site_settings", "setting_key=eq."+encodeURIComponent(snapshot.target), "DELETE");
     } else {
       await rest("site_settings", "on_conflict=setting_key", "POST", {
-        setting_key:snapshot.target,setting_value:snapshot.previous_value,is_public:true,updated_at:new Date().toISOString()
+        setting_key:snapshot.target,setting_value:snapshot.previous_value,
+        is_public:snapshot.previous_is_public ?? true,updated_at:new Date().toISOString()
       }, "resolution=merge-duplicates,return=minimal");
     }
   }
@@ -153,6 +156,8 @@ async function recover(update: any, actorId: string, automatic = false) {
   if (restore.length) {
     const current = await head();
     commitSha = await makeCommit(current,restore,`Restore website update: ${update.title}`);
+    const verified = await verifyChanges(restore);
+    if (!verified) throw new Error("The previous website files could not be verified after recovery.");
   }
   await restoreSettings(update.id);
   await rest("site_updates","id=eq."+update.id,"PATCH",{
