@@ -20,10 +20,14 @@ function reply(body: Record<string, unknown>, status = 200, origin = "https://pe
 function b64(text: string) { return btoa(unescape(encodeURIComponent(text))); }
 function unb64(value: string) { return new TextDecoder().decode(Uint8Array.from(atob(value.replace(/\s/g,"")), c => c.charCodeAt(0))); }
 function validPath(path: string) {
-  return typeof path === "string" && path.length > 0 && path.length <= 240 &&
-    /^[A-Za-z0-9._/-]+$/.test(path) && !path.startsWith("/") &&
-    !/(^|\/)\.\.?($|\/)/.test(path) && !/(^|\/)\.git(\/|$)/i.test(path) &&
-    !/(^|\/)\.env($|\.)/i.test(path) && !path.includes("\\");
+  if (typeof path !== "string" || path.length === 0 || path.length > 240 ||
+    !/^[A-Za-z0-9._/-]+$/.test(path) || path.startsWith("/") ||
+    /(^|\/)\.\.?($|\/)/.test(path) || /(^|\/)\.git(\/|$)/i.test(path) ||
+    /(^|\/)\.env($|\.)/i.test(path) || path.includes("\\")) return false;
+  if (/^(supabase|\.github|scripts|share-service|node_modules)(\/|$)/i.test(path)) return false;
+  if (/^(package\.json|package-lock\.json|render\.yaml)$/i.test(path)) return false;
+  const extension = path.split(".").pop().toLowerCase();
+  return ["html","css","js","mjs","json","txt","xml","md","svg","webmanifest"].includes(extension);
 }
 async function rest(table: string, query: string, method = "GET", body?: unknown, prefer = "") {
   const response = await fetch(`${PROJECT_URL}/rest/v1/${table}${query ? "?" + query : ""}`, {
