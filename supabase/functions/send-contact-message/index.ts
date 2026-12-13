@@ -5,7 +5,32 @@ const allowedOrigins = new Set([
   "https://www.petroscuriousmind.name.ng",
   "https://petros-curious-mind-test.onrender.com",
 ]);
-const recentRequests = new Map<string, number[]>();
+
+const supabaseUrl = Deno.env.get("SUPABASE_URL")?.replace(/\/$/, "");
+const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+async function getRateLimitKey(ip: string): Promise<string> {
+  if (!serviceRoleKey) throw new Error("Contact rate-limit service is not configured.");
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", encoder.encode(serviceRoleKey), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(ip));
+  return Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function consumeContactRateLimit(ip: string): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
+  if (!supabaseUrl || !serviceRoleKey) throw new Error("Contact rate-limit service is not configured.");
+  const keyHash = await getRateLimitKey(ip);
+  const response = await fetch(supabaseUrl + "/rest/v1/rpc/consume_contact_rate_limit", {
+    method: "POST",
+    headers: { apikey: serviceRoleKey, Authorization: "Bearer " + serviceRoleKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_key_hash: keyHash, p_window_seconds: 600, p_max_requests: 3 }),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !Array.isArray(payload) || typeof payload[0]?.allowed !== "boolean") {
+    throw new Error("Persistent contact rate limiting could not be verified.");
+  }
+  return { allowed: payload[0].allowed, retryAfterSeconds: Number(payload[0].retry_after_seconds) || 0 };
+}
 
 const makeHeaders = (origin: string | null) => {
   const headers = new Headers({
@@ -57,12 +82,25 @@ Deno.serve(async (req: Request) => {
     if (subject.length < 2 || subject.length > 120 || /[\r\n]/.test(subject)) return json({ error: "Enter a valid subject between 2 and 120 characters." }, 400, headers);
     if (message.length < 10 || message.length > 5000) return json({ error: "Your message must be between 10 and 5,000 characters." }, 400, headers);
 
-    const clientIp = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const now = Date.now();
-    const recent = (recentRequests.get(clientIp) || []).filter((time) => now - time < 600000);
-    if (recent.length >= 3) return json({ error: "Please wait a few minutes before sending another message." }, 429, headers);
-    recent.push(now);
-    recentRequests.set(clientIp, recent);
+    const clientIp = req.headers.get("cf-connecting-ip") ||
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      req.headers.get("x-real-ip");
+    if (!clientIp) {
+      console.error("Contact message rejected because the trusted proxy did not provide a client IP.");
+      return json({ error: "The message service is temporarily unavailable. Please try again later." }, 503, headers);
+    }
+
+    let rateLimit: { allowed: boolean; retryAfterSeconds: number };
+    try {
+      rateLimit = await consumeContactRateLimit(clientIp);
+    } catch (error) {
+      console.error("Persistent contact rate limiting failed:", error);
+      return json({ error: "The message service is temporarily unavailable. Please try again later." }, 503, headers);
+    }
+    if (!rateLimit.allowed) {
+      headers.set("Retry-After", String(Math.max(1, rateLimit.retryAfterSeconds)));
+      return json({ error: "Please wait a few minutes before sending another message." }, 429, headers);
+    }
 
     const safeName = escapeHtml(name);
     const safeEmail = escapeHtml(email);
