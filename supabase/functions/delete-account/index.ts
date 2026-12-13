@@ -40,7 +40,7 @@ Deno.serve(async (req: Request) => {
         try {
           const parsed = JSON.parse(publishableKeys);
           anonKey = typeof parsed.default === "string" ? parsed.default : null;
-        } catch { anonKey = null; }
+        } catch { anonKey = undefined; }
       }
     }
     let serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -50,7 +50,7 @@ Deno.serve(async (req: Request) => {
         try {
           const parsed = JSON.parse(secretKeys);
           serviceKey = typeof parsed.default === "string" ? parsed.default : null;
-        } catch { serviceKey = null; }
+        } catch { serviceKey = undefined; }
       }
     }
     if (!supabaseUrl || !anonKey || !serviceKey) {
@@ -111,22 +111,8 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Clean only records owned by this user. Stories remain published and are detached from the account.
-    const { error: commentsError } = await adminClient.from("comments").delete().eq("user_id", user.id);
-    if (commentsError) throw new Error("We could not remove your comments. Your account has not been deleted; please try again later.");
-
-    const { error: likesError } = await adminClient.from("likes").delete().eq("user_id", user.id);
-    if (likesError) throw new Error("We could not remove your likes. Your account has not been deleted; please try again later.");
-
-    const { error: storyError } = await adminClient.from("stories").update({ created_by: null }).eq("created_by", user.id);
-    if (storyError) throw new Error("We could not safely detach your stories. Your account has not been deleted; please try again later.");
-
-    const { error: rolesDeleteError } = await adminClient.from("user_roles").delete().eq("user_id", user.id);
-    if (rolesDeleteError) throw new Error("We could not remove your account permissions. Your account has not been deleted; please try again later.");
-
-    const { error: profileError } = await adminClient.from("profiles").delete().eq("id", user.id);
-    if (profileError) throw new Error("We could not remove your profile. Your account has not been deleted; please try again later.");
-
+    // Delete the Auth user once. Verified foreign keys clean up personal records atomically:
+    // comments, likes, profile, saved stories and roles cascade; authored stories and audit links are preserved with owner fields set to null.
     const { error: deleteError } = await adminClient.auth.admin.deleteUser(user.id);
     if (deleteError) {
       console.error("Account deletion failed:", deleteError.message);
