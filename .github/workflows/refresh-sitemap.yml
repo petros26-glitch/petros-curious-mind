@@ -7,11 +7,11 @@ on:
   push:
     branches: [main]
     paths:
-      - "index.html"
-      - "stories.html"
-      - "story.html"
-      - "js/content.js"
-      - "js/supabase-client.js"
+      - "public/index.html"
+      - "public/stories.html"
+      - "public/story.html"
+      - "public/js/content.js"
+      - "public/js/supabase-client.js"
       - "scripts/generate-story-pages.mjs"
       - ".github/workflows/refresh-sitemap.yml"
 
@@ -52,7 +52,7 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             node scripts/generate-story-pages.mjs
-            git add -A -- stories stories.html sitemap.xml
+            git add -A -- public/stories public/stories.html public/sitemap.xml
 
             if git diff --cached --quiet; then
               echo "changed=false" >> "$GITHUB_OUTPUT"

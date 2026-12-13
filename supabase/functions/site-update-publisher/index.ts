@@ -21,7 +21,7 @@ function b64(text: string) { return btoa(unescape(encodeURIComponent(text))); }
 function unb64(value: string) { return new TextDecoder().decode(Uint8Array.from(atob(value.replace(/\s/g,"")), c => c.charCodeAt(0))); }
 function validPath(path: string) {
   if (typeof path !== "string" || path.length === 0 || path.length > 240 ||
-    !/^[A-Za-z0-9._/-]+$/.test(path) || path.startsWith("/") ||
+    !/^[A-Za-z0-9._/-]+$/.test(path) || path.startsWith("/") || path.startsWith("public/") ||
     /(^|\/)\.\.?($|\/)/.test(path) || /(^|\/)\.git(\/|$)/i.test(path) ||
     /(^|\/)\.env($|\.)/i.test(path) || path.includes("\\")) return false;
   if (/^(supabase|\.github|scripts|share-service|node_modules)(\/|$)/i.test(path)) return false;
@@ -83,7 +83,8 @@ async function head() {
 }
 async function currentFile(path: string, sha: string): Promise<{exists:boolean;content:string|null;blobSha:string|null}> {
   try {
-    const file = await gh(`/repos/${REPO}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`);
+    const repositoryPath = "public/" + path;
+    const file = await gh(`/repos/${REPO}/contents/${repositoryPath.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`);
     if (file.type !== "file" || !file.content) throw new Error("Only regular text files are supported.");
     return { exists:true, content:unb64(file.content), blobSha:file.sha };
   } catch (error) {
@@ -97,11 +98,11 @@ async function makeCommit(parentSha: string, changes: Array<{path:string;operati
   for (const change of changes) {
     if (!validPath(change.path)) throw new Error("Unsafe file path rejected: " + change.path);
     if (change.operation === "delete") {
-      tree.push({ path:change.path, mode:"100644", type:"blob", sha:null });
+      tree.push({ path:"public/" + change.path, mode:"100644", type:"blob", sha:null });
     } else {
       if (typeof change.content !== "string") throw new Error("Missing file content for " + change.path);
       const blob = await gh(`/repos/${REPO}/git/blobs`, "POST", { content:b64(change.content), encoding:"base64" });
-      tree.push({ path:change.path, mode:"100644", type:"blob", sha:blob.sha });
+      tree.push({ path:"public/" + change.path, mode:"100644", type:"blob", sha:blob.sha });
     }
   }
   const newTree = await gh(`/repos/${REPO}/git/trees`, "POST", { base_tree:parent.tree.sha, tree });

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const source = fs.readFileSync("js/supabase-client.js", "utf8");
+const source = fs.readFileSync("public/js/supabase-client.js", "utf8");
 const supabaseUrl = source.match(/url:\s*"([^"]+)"/)?.[1];
 const publishableKey = source.match(/publishableKey:\s*"([^"]+)"/)?.[1];
 if (!supabaseUrl || !publishableKey) throw new Error("Could not read the public Supabase client configuration.");
@@ -71,8 +71,8 @@ const renderListingCard = (item) => {
   ].join("");
 };
 
-const template = fs.readFileSync("story.html", "utf8");
-const outputRoot = path.join("stories");
+const template = fs.readFileSync("public/story.html", "utf8");
+const outputRoot = path.join("public", "stories");
 fs.rmSync(outputRoot, { recursive: true, force: true });
 fs.mkdirSync(outputRoot, { recursive: true });
 
@@ -172,9 +172,9 @@ const sitemap = [
   "</urlset>",
   ""
 ].join("\n");
-fs.writeFileSync("sitemap.xml", sitemap, "utf8");
+fs.writeFileSync("public/sitemap.xml", sitemap, "utf8");
 
-const storiesPagePath = "stories.html";
+const storiesPagePath = "public/stories.html";
 let storiesPage = fs.readFileSync(storiesPagePath, "utf8");
 const listingStart = "<!-- GENERATED_PUBLISHED_STORY_LINKS_START -->";
 const listingEnd = "<!-- GENERATED_PUBLISHED_STORY_LINKS_END -->";
