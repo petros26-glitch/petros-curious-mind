@@ -2,7 +2,7 @@ name: Generate static story pages and sitemap
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
