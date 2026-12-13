@@ -38,7 +38,6 @@ Deno.serve(async (req: Request) => {
   try {
     const length = Number(req.headers.get("content-length") || 0);
     if (length > 16000) return json({ error: "Message is too large." }, 413, headers);
-
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const fromEmail = Deno.env.get("WELCOME_FROM_EMAIL");
     if (!resendKey || !fromEmail) {
