@@ -110,26 +110,50 @@ async function makeCommit(parentSha: string, changes: Array<{path:string;operati
   return commit.sha as string;
 }
 async function verifyChanges(changes: Array<{path:string;operation:string;content:string|null}>) {
-  const deadline = Date.now() + 65000;
+  const deadline = Date.now() + 90000;
   while (Date.now() < deadline) {
     try {
-      const home = await fetch(RENDER_ORIGIN + "/?pcm_verify=" + Date.now(), { cache:"no-store" });
-      if (!home.ok) throw new Error("Homepage returned " + home.status);
-      let all = true;
+      // GitHub is the source of truth for whether the intended file state was committed.
+      const currentHead = await head();
+      let repositoryMatches = true;
       for (const change of changes) {
-        const url = RENDER_ORIGIN + "/" + change.path.split("/").map(encodeURIComponent).join("/") + "?pcm_verify=" + Date.now();
-        const response = await fetch(url, { cache:"no-store" });
+        const current = await currentFile(change.path,currentHead);
         if (change.operation === "delete") {
-          if (response.status !== 404) all = false;
-        } else {
-          if (!response.ok) { all = false; continue; }
-          const live = await response.text();
-          if (live !== change.content) all = false;
+          if (current.exists) repositoryMatches = false;
+        } else if (!current.exists || current.content !== change.content) {
+          repositoryMatches = false;
         }
       }
-      if (all) return true;
+      if (!repositoryMatches) {
+        await new Promise(resolve => setTimeout(resolve,5000));
+        continue;
+      }
+
+      // Confirm the live site responds. Existing/upserted files must match byte-for-byte.
+      // A deleted static file may be served as the site's branded HTML fallback (HTTP 200)
+      // rather than a literal 404, so that fallback is accepted only after GitHub confirms absence.
+      const home = await fetch(RENDER_ORIGIN + "/?pcm_verify=" + Date.now(),{cache:"no-store"});
+      if (!home.ok) throw new Error("Homepage returned " + home.status);
+      let liveMatches = true;
+      for (const change of changes) {
+        const url = RENDER_ORIGIN + "/" + change.path.split("/").map(encodeURIComponent).join("/") + "?pcm_verify=" + Date.now();
+        const response = await fetch(url,{cache:"no-store"});
+        if (change.operation === "delete") {
+          if (response.status === 404) continue;
+          if (response.ok && (response.headers.get("content-type") || "").includes("text/html")) {
+            const fallback = await response.text();
+            if (fallback.includes("Petros Curious Mind")) continue;
+          }
+          liveMatches = false;
+        } else {
+          if (!response.ok) { liveMatches = false; continue; }
+          const live = await response.text();
+          if (live !== change.content) liveMatches = false;
+        }
+      }
+      if (liveMatches) return true;
     } catch (_) { /* retry until the bounded verification window ends */ }
-    await new Promise(resolve => setTimeout(resolve, 5000));
+    await new Promise(resolve => setTimeout(resolve,5000));
   }
   return false;
 }
@@ -173,15 +197,27 @@ async function recover(update: any, actorId: string, automatic = false) {
   let commitSha: string | null = null;
   if (restore.length) {
     const current = await head();
-    commitSha = await makeCommit(current,restore,`Restore website update: ${update.title}`);
+    const requiredChanges: Array<{path:string;operation:string;content:string|null}> = [];
+    // Recovery is idempotent: do not create a second delete/restore commit when
+    // the repository already has the exact state recorded in the snapshot.
+    for (const change of restore) {
+      const live = await currentFile(change.path,current);
+      const alreadyRestored = change.operation === "delete"
+        ? !live.exists
+        : live.exists && live.content === change.content;
+      if (!alreadyRestored) requiredChanges.push(change);
+    }
+    if (requiredChanges.length) {
+      commitSha = await makeCommit(current,requiredChanges,`Restore website update: ${update.title}`);
+    }
     const verified = await verifyChanges(restore);
-    if (!verified) throw new Error("The previous website files could not be verified after recovery.");
+    if (!verified) throw new Error("The previous website files could not be verified on GitHub and the live website.");
   }
   await restoreSettings(update.id);
   await rest("site_updates","id=eq."+update.id,"PATCH",{
     status:"rolled_back",last_error:null,updated_at:new Date().toISOString()
   },"return=minimal");
-  await history(update.id,"recovery_completed","success",actorId,{automatic,message:"Previous file and setting values were restored."},commitSha || undefined);
+  await history(update.id,"recovery_completed","success",actorId,{automatic,message:commitSha ? "Previous file and setting values were restored." : "The previous file state was already restored; no duplicate commit was needed."},commitSha || undefined);
   return commitSha;
 }
 
@@ -198,6 +234,7 @@ Deno.serve(async (req: Request) => {
   if (!authorization.startsWith("Bearer ")) return reply({error:"Sign-in required."},401,origin);
   let actorId: string | null = null;
   let activeUpdateId: string | null = null;
+  let activeAction: string | null = null;
   let shouldAutoRecover = false;
   try {
     const auth = await fetch(PROJECT_URL + "/auth/v1/user",{headers:{apikey:ANON_KEY,Authorization:authorization}});
@@ -209,6 +246,7 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     activeUpdateId = typeof body?.update_id === "string" ? body.update_id : null;
     const action = body?.action;
+    activeAction = typeof action === "string" ? action : null;
     if (action === "prepare") {
       const base = await head();
       return reply({success:true,base_commit_sha:base,message:"Draft baseline captured."},200,origin);
@@ -218,6 +256,9 @@ Deno.serve(async (req: Request) => {
     const update = rows?.[0];
     if (!update) return reply({error:"Update draft not found."},404,origin);
     if (action === "recover") {
+      if (update.status === "rolled_back") {
+        return reply({success:true,already_restored:true,message:"This update has already been restored. No additional changes were made."},200,origin);
+      }
       if (!["published","recovery_pending"].includes(update.status)) return reply({error:"Only a published update or an update awaiting recovery can be restored."},409,origin);
       const availableSnapshots = await rest("site_update_snapshots","select=id&update_id=eq."+update.id);
       if (!availableSnapshots?.length) return reply({error:"No recovery snapshot exists for this update, so there is nothing safe to restore."},409,origin);
@@ -298,6 +339,17 @@ Deno.serve(async (req: Request) => {
   } catch (error) {
     const message = String(error).replace(/(gh[pousr]_[A-Za-z0-9_]{20,}|Bearer\\s+\\S+)/g,"[redacted]").slice(0,900);
     console.error("site-update-publisher:",message);
+    if (activeAction === "recover" && activeUpdateId && actorId) {
+      try {
+        const currentRows = await rest("site_updates","select=status&id=eq."+activeUpdateId+"&limit=1");
+        const currentStatus = currentRows?.[0]?.status;
+        if (currentStatus !== "rolled_back") {
+          await rest("site_updates","id=eq."+activeUpdateId,"PATCH",{last_error:message,updated_at:new Date().toISOString()},"return=minimal");
+          await history(activeUpdateId,"recovery_failed","error",actorId,{message});
+        }
+      } catch (_) {}
+      return reply({error:"Recovery could not be completed: "+message},500,origin);
+    }
     if (activeUpdateId && actorId) {
       try {
         const currentRows = await rest("site_updates","select=*&id=eq."+activeUpdateId+"&limit=1");
