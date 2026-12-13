@@ -48,17 +48,17 @@
         const row = document.createElement("article"); row.className = "update-row";
         const info = document.createElement("div");
         const categoryNames = {content:"Story or page content",design:"Website design",settings:"Website settings",feature:"New feature",mixed:"Website changes"};
-        const statusNames = {draft:"Not published yet",ready:"Ready to publish",publishing:"Publishing",published:"Published",failed:"Needs attention",recovery_pending:"Unpublishing",rolled_back:"Unpublished",cancelled:"Cancelled"};
+        const statusNames = {draft:"Waiting for your approval",ready:"Ready to publish",publishing:"Publishing now",published:"Live on website",failed:"Needs attention",recovery_pending:"Restore needed",rolled_back:"Previous version restored",cancelled:"Cancelled"};
         info.append(safeText("strong", item.title), safeText("small", (categoryNames[item.category] || "Website changes") + " · " + new Date(item.updated_at).toLocaleString()));
         const stateLabel = safeText("span", statusNames[item.status] || "In progress", "update-status"); info.append(stateLabel);
         const actions = document.createElement("div"); actions.className = "update-row-actions";
         actions.append(button("Review", () => openUpdate(item.id)));
         if (["published","recovery_pending"].includes(item.status)) {
-          actions.append(button("Unpublish", async () => {
-            if (!confirm("Unpublish this update? Its changes will be removed from the live website and the previous version will be restored.")) return;
+          actions.append(button("Undo This Update", async () => {
+            if (!confirm("Restore the website files and settings that were in place before this update?")) return;
             const {data,error}=await db.functions.invoke("site-update-publisher",{body:{action:"recover",update_id:item.id}});
-            if(error) alert("Could not unpublish this update: "+error.message);
-            else alert(data?.message||"Unpublish request received. The previous version is being restored.");
+            if(error) alert("Recovery request failed: "+error.message);
+            else alert(data?.message||"Recovery request completed.");
             await loadUpdates();
             if(state.update?.id===item.id) await openUpdate(item.id);
           }, true));
