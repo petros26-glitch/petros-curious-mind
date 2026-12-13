@@ -104,7 +104,7 @@
       state.update=data; status("updateDetailsMessage","Update details saved as a private draft."); await loadUpdates();
     }
     function validPath(path) {
-      if (!/^[A-Za-z0-9._/-]+$/.test(path) || path.length > 240 || path.startsWith("/") ||
+      if (!/^[A-Za-z0-9._/-]+$/.test(path) || path.length > 240 || path.startsWith("/") || path.startsWith("public/") ||
         /(^|\/)\.\.?($|\/)/.test(path) || /(^|\/)\.git(\/|$)/i.test(path) ||
         /(^|\/)\.env($|\.)/i.test(path) || path.includes("\\")) return false;
       if (/^(supabase|\.github|scripts|share-service|node_modules)(\/|$)/i.test(path)) return false;

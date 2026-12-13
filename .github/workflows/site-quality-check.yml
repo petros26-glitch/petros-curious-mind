@@ -36,8 +36,8 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           set -e
-          node --check main.js
-          find js -type f -name "*.js" -print0 | while IFS= read -r -d '' file; do
+          node --check public/main.js
+          find public/js -type f -name "*.js" -print0 | while IFS= read -r -d '' file; do
             echo "Checking $file"
             node --check "$file"
           done
@@ -60,6 +60,30 @@ jobs:
 
       - name: Check sharing service JavaScript syntax
         run: npm --prefix share-service run check
+
+      - name: Check public directory boundaries and legacy URL compatibility
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          public = Path("public")
+          required = [
+              "index.html", "admin.html", "stories.html", "story.html",
+              "css/style.css", "js/supabase-client.js", "images/logo.png",
+              "robots.txt", "sitemap.xml", "main.js", "style.css", "logo.png",
+          ]
+          missing = [name for name in required if not (public / name).is_file()]
+          forbidden = [
+              "supabase", "scripts", "share-service", ".github",
+              "PROJECT-HISTORY.md", "PROJECT_HISTORY.md",
+          ]
+          exposed = [name for name in forbidden if (public / name).exists()]
+          if missing or exposed:
+              raise SystemExit("Public directory check failed. Missing: " + ", ".join(missing) +
+                               "; internal items copied: " + ", ".join(exposed))
+          print("Public site files are present; internal source and project-history files are outside the public directory.")
+          print("Legacy /main.js, /style.css and /logo.png compatibility files are preserved.")
+          PY
 
       - name: Check HTML IDs and local links
         run: |
@@ -96,8 +120,8 @@ jobs:
                       parsed = urlsplit(value)
                       if parsed.scheme or not parsed.path:
                           continue
-                      # Root-relative URLs resolve from the repository root; ordinary relative URLs resolve beside the page.
-                      target = ((Path(".") / parsed.path.lstrip("/")) if parsed.path.startswith("/") else (self.page.parent / parsed.path)).resolve()
+                      # Root-relative URLs resolve from the public site root; ordinary relative URLs resolve beside the page.
+                      target = ((Path("public") / parsed.path.lstrip("/")) if parsed.path.startswith("/") else (self.page.parent / parsed.path)).resolve()
                       if not target.exists():
                           failures.append(f"{self.page}: missing local {attribute} '{value}'")
 
@@ -120,7 +144,7 @@ jobs:
                               failures.append(f"{self.page}: inline script {self.script_number} has a syntax error: {result.stderr.strip()}")
                       self.inline_script = None
 
-          pages = sorted(path for path in Path(".").rglob("*.html") if ".git" not in path.parts and "node_modules" not in path.parts)
+          pages = sorted(path for path in Path("public").rglob("*.html") if ".git" not in path.parts and "node_modules" not in path.parts)
           for page in pages:
               audit = PageAudit(page)
               audit.feed(page.read_text(encoding="utf-8"))
@@ -137,9 +161,9 @@ jobs:
           python3 <<'PY'
           from pathlib import Path
 
-          template = Path("story.html").read_text(encoding="utf-8")
-          content = Path("js/content.js").read_text(encoding="utf-8")
-          admin = Path("js/admin.js").read_text(encoding="utf-8")
+          template = Path("public/story.html").read_text(encoding="utf-8")
+          content = Path("public/js/content.js").read_text(encoding="utf-8")
+          admin = Path("public/js/admin.js").read_text(encoding="utf-8")
           generator = Path("scripts/generate-story-pages.mjs").read_text(encoding="utf-8")
 
           required = {
@@ -149,14 +173,14 @@ jobs:
               "pending comment submission": '.from("comments").insert' in content and 'status: "pending"' in content,
               "approved-only public display": '.eq("status", "approved")' in content,
               "root-relative sign-in links": 'href="/signin.html"' in content,
-              "admin comment moderation": 'data-comment-filter' in Path("admin.html").read_text(encoding="utf-8") and 'function moderate' in admin,
-              "generated pages preserve template comments": 'const template = fs.readFileSync("story.html"' in generator,
-              "admin has draft/upcoming/published status selector": 'id="storyStatus"' in Path("admin.html").read_text(encoding="utf-8"),
-              "admin separates upcoming stories from drafts": 'id="adminUpcomingStories"' in Path("admin.html").read_text(encoding="utf-8") and 'id="adminDraftStories"' in Path("admin.html").read_text(encoding="utf-8"),
+              "admin comment moderation": 'data-comment-filter' in Path("public/admin.html").read_text(encoding="utf-8") and 'function moderate' in admin,
+              "generated pages preserve template comments": 'const template = fs.readFileSync("public/story.html"' in generator,
+              "admin has draft/upcoming/published status selector": 'id="storyStatus"' in Path("public/admin.html").read_text(encoding="utf-8"),
+              "admin separates upcoming stories from drafts": 'id="adminUpcomingStories"' in Path("public/admin.html").read_text(encoding="utf-8") and 'id="adminDraftStories"' in Path("public/admin.html").read_text(encoding="utf-8"),
               "public upcoming preview reads teaser view": '.from("upcoming_story_teasers")' in content,
               "public upcoming preview does not render full story body": 'const upcomingCard =' in content and 'upcomingCard(story' in content,
           }
-          generated_pages = list(Path("stories").glob("*/index.html"))
+          generated_pages = list(Path("public/stories").glob("*/index.html"))
           required["generated story pages include comments"] = bool(generated_pages) and all(
               'id="commentForm"' in page.read_text(encoding="utf-8") and
               'id="storyComments"' in page.read_text(encoding="utf-8")
@@ -175,9 +199,9 @@ jobs:
           from pathlib import Path
 
           generator = Path("scripts/generate-story-pages.mjs").read_text(encoding="utf-8")
-          template = Path("story.html").read_text(encoding="utf-8")
-          content = Path("js/content.js").read_text(encoding="utf-8")
-          robots = Path("robots.txt").read_text(encoding="utf-8")
+          template = Path("public/story.html").read_text(encoding="utf-8")
+          content = Path("public/js/content.js").read_text(encoding="utf-8")
+          robots = Path("public/robots.txt").read_text(encoding="utf-8")
           checks = {
               "published-only static page generation": 'published=eq.true' in generator and 'deleted_at=is.null' in generator,
               "unique canonical and metadata generated per story": 'rel="canonical"' in generator and 'name", "description"' in generator,
@@ -187,14 +211,14 @@ jobs:
               "visible Home > Stories > story breadcrumb": 'aria-label="Breadcrumb"' in template and 'data-breadcrumb-current' in template,
               "no duplicate dynamic Article schema": 'storyStructuredData' not in content and '"@type": "Article"' not in content,
               "static story retained on API failure": 'Keep that server-rendered content visible' in content and 'if (error || !story) return;' in content,
-              "stories page includes generated static-link markers": 'GENERATED_PUBLISHED_STORY_LINKS_START' in Path("stories.html").read_text(encoding="utf-8") and 'GENERATED_PUBLISHED_STORY_LINKS_END' in Path("stories.html").read_text(encoding="utf-8"),
+              "stories page includes generated static-link markers": 'GENERATED_PUBLISHED_STORY_LINKS_START' in Path("public/stories.html").read_text(encoding="utf-8") and 'GENERATED_PUBLISHED_STORY_LINKS_END' in Path("public/stories.html").read_text(encoding="utf-8"),
               "generator renders server-readable story cards": "const renderListingCard" in generator and "stories.map(renderListingCard)" in generator,
               "live API failure preserves static story listing": "Keep the generator-rendered published links visible" in content,
               "public story links use crawlable hrefs": 'read.href = "stories/"' in content,
               "sitemap declares canonical domain": 'Sitemap: https://petroscuriousmind.name.ng/sitemap.xml' in robots,
               "robots does not block noindex directives": 'Disallow: /signin.html' not in robots and 'Disallow: /admin.html' not in robots,
           }
-          for page in ("signin.html", "signup.html", "profile.html", "change-password.html", "admin.html"):
+          for page in ("public/signin.html", "public/signup.html", "public/profile.html", "public/change-password.html", "public/admin.html"):
               checks[f"{page} is noindex"] = 'name="robots" content="noindex,nofollow"' in Path(page).read_text(encoding="utf-8")
           failed = [name for name, ok in checks.items() if not ok]
           if failed:
@@ -208,24 +232,24 @@ jobs:
           from pathlib import Path
           import re
 
-          css = Path("css/style.css").read_text(encoding="utf-8")
-          content = Path("js/content.js").read_text(encoding="utf-8")
+          css = Path("public/css/style.css").read_text(encoding="utf-8")
+          content = Path("public/js/content.js").read_text(encoding="utf-8")
           generator = Path("scripts/generate-story-pages.mjs").read_text(encoding="utf-8")
-          index = Path("index.html").read_text(encoding="utf-8")
+          index = Path("public/index.html").read_text(encoding="utf-8")
           expected_css = "css/style.css?v=dsquare-glass-shatter-slow-20261207"
 
-          pages = sorted(path for path in Path(".").rglob("*.html") if ".git" not in path.parts and "node_modules" not in path.parts)
+          pages = sorted(path for path in Path("public").rglob("*.html") if ".git" not in path.parts and "node_modules" not in path.parts)
           missing_version = [str(path) for path in pages if expected_css not in path.read_text(encoding="utf-8")]
           if missing_version:
               raise SystemExit("Pages missing the shared stylesheet version: " + ", ".join(missing_version))
 
-          inline_style_pages = ["stories.html", "story.html", "admin.html"]
+          inline_style_pages = ["public/stories.html", "public/story.html", "public/admin.html"]
           for page in inline_style_pages:
               html = Path(page).read_text(encoding="utf-8")
               if "<style" in html.lower() or " style=" in html.lower():
                   raise SystemExit(f"{page} still contains page-specific inline styling")
 
-          generated = list(Path("stories").glob("*/index.html"))
+          generated = list(Path("public/stories").glob("*/index.html"))
           for page in generated:
               html = page.read_text(encoding="utf-8")
               if "<style" in html.lower() or 'style="margin-top:25px"' in html:
@@ -256,15 +280,15 @@ jobs:
 
       - name: Check password security rules and existing-account compatibility
         run: |
-          node --check js/auth.js
+          node --check public/js/auth.js
           python3 <<'PY'
           from pathlib import Path
 
-          auth = Path("js/auth.js").read_text(encoding="utf-8")
-          signup = Path("signup.html").read_text(encoding="utf-8")
-          signin = Path("signin.html").read_text(encoding="utf-8")
-          change = Path("change-password.html").read_text(encoding="utf-8")
-          reset = Path("reset-password.html").read_text(encoding="utf-8")
+          auth = Path("public/js/auth.js").read_text(encoding="utf-8")
+          signup = Path("public/signup.html").read_text(encoding="utf-8")
+          signin = Path("public/signin.html").read_text(encoding="utf-8")
+          change = Path("public/change-password.html").read_text(encoding="utf-8")
+          reset = Path("public/reset-password.html").read_text(encoding="utf-8")
 
           checks = {
               "new signups validate password strength": "passwordStrengthError(password)" in auth,
