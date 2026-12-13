@@ -43,27 +43,26 @@
       const { data, error } = await db.from("site_updates").select("id,title,summary,category,status,created_at,updated_at,publish_commit_sha").order("updated_at", { ascending: false }).limit(100);
       if (error) { target.textContent = error.message; return; }
       target.replaceChildren();
-      if (!data.length) { target.textContent = "No changes have been prepared yet. Tell ChatGPT what you would like to add or change, and I will place the finished work here for you."; return; }
+      if (!data.length) { target.textContent = "No website updates yet."; return; }
       data.forEach(item => {
         const row = document.createElement("article"); row.className = "update-row";
         const info = document.createElement("div");
         const categoryNames = {content:"Story or page content",design:"Website design",settings:"Website settings",feature:"New feature",mixed:"Website changes"};
-        const statusNames = {draft:"Waiting for your approval",ready:"Ready to publish",publishing:"Publishing now",published:"Live on website",failed:"Needs attention",recovery_pending:"Restore needed",rolled_back:"Previous version restored",cancelled:"Cancelled"};
+        const statusNames = {draft:"Not published yet",ready:"Ready to publish",publishing:"Publishing",published:"Published",failed:"Needs attention",recovery_pending:"Unpublishing",rolled_back:"Unpublished",cancelled:"Cancelled"};
         info.append(safeText("strong", item.title), safeText("small", (categoryNames[item.category] || "Website changes") + " · " + new Date(item.updated_at).toLocaleString()));
         const stateLabel = safeText("span", statusNames[item.status] || "In progress", "update-status"); info.append(stateLabel);
         const actions = document.createElement("div"); actions.className = "update-row-actions";
         actions.append(button("Review", () => openUpdate(item.id)));
         if (["published","recovery_pending"].includes(item.status)) {
           actions.append(button("Unpublish", async () => {
-            if (!confirm("Unpublish this update and restore the version that was live before it?")) return;
+            if (!confirm("Unpublish this update? Its changes will be removed from the live website and the previous version will be restored.")) return;
             const {data,error}=await db.functions.invoke("site-update-publisher",{body:{action:"recover",update_id:item.id}});
-            if(error) alert("Recovery request failed: "+error.message);
-            else alert(data?.message||"Recovery request completed.");
+            if(error) alert("Could not unpublish this update: "+error.message);
+            else alert(data?.message||"Unpublish request received. The previous version is being restored.");
             await loadUpdates();
             if(state.update?.id===item.id) await openUpdate(item.id);
           }, true));
         }
-        if (item.status === "rolled_back") actions.append(button("Publish Again", () => openUpdate(item.id)));
         if (item.status === "draft" || item.status === "ready") {
           actions.append(button("Remove Draft", async () => {
             if (!confirm("Cancel this update draft? Its history will be retained.")) return;
@@ -87,7 +86,12 @@
       const title=prompt("Give this website update a short title:");
       if(!title || !title.trim()) return;
       const {data:{user}}=await db.auth.getUser();
-      const {data,error}=await db.from("site_updates").insert({title:title.trim(),created_by:user?.id||null,category:"mixed",status:"draft",base_commit_sha:null}).select("*").single();
+      let baselineSha=null;
+      try {
+        const response=await fetch("https://api.github.com/repos/petros26-glitch/petros-curious-mind/git/ref/heads/main",{headers:{Accept:"application/vnd.github+json"}});
+        if(response.ok){const ref=await response.json();baselineSha=ref?.object?.sha||null;}
+      } catch (_) {}
+      const {data,error}=await db.from("site_updates").insert({title:title.trim(),created_by:user?.id||null,category:"mixed",status:"draft",base_commit_sha:baselineSha}).select("*").single();
       if(error){alert("Could not create update: "+error.message);return;}
       state.update=data; state.files=[]; state.settings=[];
       $("updateTitle").value=data.title; $("updateSummary").value=""; $("updateCategory").value="mixed";
@@ -97,7 +101,7 @@
       if(!state.update) return status("updateDetailsMessage","Create or open an update first.",true);
       const title=$("updateTitle").value.trim();
       if(!title) return status("updateDetailsMessage","Enter an update title.",true);
-      if(!["draft","ready","failed","rolled_back"].includes(state.update.status)) return status("updateDetailsMessage","This update cannot be edited while it is being published or restored.",true);
+      if(!["draft","ready"].includes(state.update.status)) return status("updateDetailsMessage","Published or recovered updates are locked. Create a new update to make further changes.",true);
       const patch={title,summary:$("updateSummary").value.trim(),category:$("updateCategory").value,status:"draft",updated_at:new Date().toISOString()};
       const {data,error}=await db.from("site_updates").update(patch).eq("id",state.update.id).select("*").single();
       if(error) return status("updateDetailsMessage",error.message,true);
@@ -126,7 +130,7 @@
         const row=document.createElement("article");row.className="update-row";
         const info=document.createElement("div");info.append(safeText("strong",file.path),safeText("small",file.operation==="delete"?"File will be deleted":"File will be created or replaced"));
         const actions=document.createElement("div");actions.className="update-row-actions";
-        const canEdit=["draft","ready","failed","rolled_back"].includes(state.update.status);
+        const canEdit=["draft","ready","failed"].includes(state.update.status);
         if(file.operation==="upsert" && canEdit) actions.append(button("Edit",()=>{$("updateFilePath").value=file.path;$("updateFileOperation").value=file.operation;$("updateFileContent").value=file.content;}));
         if(canEdit) actions.append(button("Remove change",async()=>{
           const {error}=await db.from("site_update_files").delete().eq("id",file.id);
@@ -137,7 +141,7 @@
     }
     async function saveFile() {
       if(!state.update) return status("updateFileMessage","Create or open an update first.",true);
-      if(!["draft","ready","failed","rolled_back"].includes(state.update.status)) return status("updateFileMessage","This update is being published or restored. Try again when it is finished.",true);
+      if(!["draft","ready","failed"].includes(state.update.status)) return status("updateFileMessage","This update is locked. Create a new draft to change website files.",true);
       const path=$("updateFilePath").value.trim(), operation=$("updateFileOperation").value, content=$("updateFileContent").value;
       if(!validPath(path)) return status("updateFileMessage","Enter a safe repository-relative file path. Paths cannot include traversal, .git, or .env files.",true);
       if(operation==="upsert" && !content.trim()) return status("updateFileMessage","Paste the complete file content, or choose Delete file.",true);
@@ -162,7 +166,7 @@
         const row=document.createElement("article");row.className="update-row";
         const info=document.createElement("div");info.append(safeText("strong",item.setting_key),safeText("small",JSON.stringify(item.setting_value)+(item.is_public?" · Public":" · Admin-only")));
         const actions=document.createElement("div");actions.className="update-row-actions";
-        const canEdit=["draft","ready","failed","rolled_back"].includes(state.update.status);
+        const canEdit=["draft","ready","failed"].includes(state.update.status);
         if(canEdit) actions.append(button("Edit",()=>{$("updateSettingKey").value=item.setting_key;$("updateSettingValue").value=JSON.stringify(item.setting_value,null,2);$("updateSettingPublic").checked=item.is_public;}));
         if(canEdit) actions.append(button("Remove change",async()=>{const {error}=await db.from("site_update_settings").delete().eq("id",item.id);if(error)status("updateSettingMessage",error.message,true);else{await loadSettings();renderPreview();}},true));
         row.append(info,actions);target.append(row);
@@ -170,7 +174,7 @@
     }
     async function saveSetting() {
       if(!state.update)return status("updateSettingMessage","Create or open an update first.",true);
-      if(!["draft","ready","failed","rolled_back"].includes(state.update.status)) return status("updateSettingMessage","This update is being published or restored. Try again when it is finished.",true);
+      if(!["draft","ready","failed"].includes(state.update.status)) return status("updateSettingMessage","This update is locked. Create a new draft to change website settings.",true);
       const key=$("updateSettingKey").value.trim().toLowerCase();
       if(!/^[a-z][a-z0-9_.-]{1,99}$/.test(key)||/(secret|password|token|credential|private)/.test(key))
         return status("updateSettingMessage","Use a valid public setting key. Secret or credential-like keys are blocked.",true);
@@ -194,30 +198,32 @@
       const settingNames={"appearance.default_mode":"Default light or dark mode","appearance.default_theme":"Default colour theme","site.announcement":"Website announcement","site.footer_tagline":"Footer message","features.back_to_top":"Back-to-top button","features.personalisation":"Personalisation options"};
       state.settings.forEach(item=>settingsBlock.append(safeText("p",(settingNames[item.setting_key]||"Website setting")+": "+JSON.stringify(item.setting_value))));
       target.append(filesBlock,settingsBlock);
-      const canPublish=["draft","ready","failed","rolled_back"].includes(state.update.status);
+      const canPublish=["draft","ready","failed"].includes(state.update.status);
       $("updatePublishButton").disabled=!canPublish || (!state.files.length&&!state.settings.length);
     }
     async function markReady() {
       if(!state.update)return status("updatePublishMessage","Create or open an update first.",true);
-      if(!["draft","ready","failed","rolled_back"].includes(state.update.status)) return status("updatePublishMessage","This update cannot be published while another action is in progress.",true);
+      if(!["draft","ready","failed"].includes(state.update.status)) return status("updatePublishMessage","Only an unpublished draft can be validated.",true);
       await Promise.all([loadFiles(),loadSettings()]);
       if(!state.files.length&&!state.settings.length)return status("updatePublishMessage","Add at least one file or setting change before validation.",true);
-      try {
-        const {data:baseline,error:baselineError}=await db.functions.invoke("site-update-publisher",{body:{action:"prepare"}});
-        if(baselineError) throw baselineError;
-        const sha=baseline?.base_commit_sha;
-        if(!sha) throw new Error(baseline?.error||"The production version could not be identified.");
-        const saved=await db.from("site_updates").update({base_commit_sha:sha,updated_at:new Date().toISOString()}).eq("id",state.update.id);
-        if(saved.error) throw saved.error;
-        state.update.base_commit_sha=sha;
-      } catch(error) { return status("updatePublishMessage","Could not check the current website version: "+(error.message||"Please try again."),true); }
+      if(!state.update.base_commit_sha){
+        try {
+          const response=await fetch("https://api.github.com/repos/petros26-glitch/petros-curious-mind/git/ref/heads/main",{headers:{Accept:"application/vnd.github+json"}});
+          if(!response.ok) throw new Error("GitHub could not provide the current production version.");
+          const ref=await response.json(); const sha=ref?.object?.sha;
+          if(!sha) throw new Error("Production version could not be identified.");
+          const saved=await db.from("site_updates").update({base_commit_sha:sha,updated_at:new Date().toISOString()}).eq("id",state.update.id);
+          if(saved.error) throw saved.error;
+          state.update.base_commit_sha=sha;
+        } catch(error) { return status("updatePublishMessage","Cannot mark this draft ready until its production baseline is captured: "+(error.message||"Unknown error"),true); }
+      }
       const {error}=await db.from("site_updates").update({status:"ready",updated_at:new Date().toISOString()}).eq("id",state.update.id);
       if(error)return status("updatePublishMessage",error.message,true);
       state.update.status="ready";status("updatePublishMessage","Checks passed. You can now publish this update.");await renderPreview();await loadUpdates();
     }
     async function publish() {
       if(!state.update)return;
-      if(!["ready","draft","failed","rolled_back"].includes(state.update.status))return;
+      if(!["ready","draft","failed"].includes(state.update.status))return;
       if(!confirm("Publish these changes to your live website now? Your website will be updated after the deployment finishes."))return;
       $("updatePublishButton").disabled=true;
       if(state.update.status!=="ready") {
