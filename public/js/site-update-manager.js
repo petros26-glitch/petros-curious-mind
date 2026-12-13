@@ -39,21 +39,32 @@
     }
     root.querySelectorAll("[data-update-tab]").forEach(b => b.addEventListener("click", () => showTab(b.dataset.updateTab)));
     async function loadUpdates() {
-      const target = $("updateList"); target.textContent = "Loading updates…";
+      const publishedTarget = $("updatePublishedList");
+      const unpublishedTarget = $("updateUnpublishedList");
+      publishedTarget.textContent = "Loading published updates…";
+      unpublishedTarget.textContent = "Loading unpublished updates…";
       const { data, error } = await db.from("site_updates").select("id,title,summary,category,status,created_at,updated_at,publish_commit_sha").order("updated_at", { ascending: false }).limit(100);
-      if (error) { target.textContent = error.message; return; }
-      target.replaceChildren();
-      if (!data.length) { target.textContent = "No website updates yet."; return; }
-      data.forEach(item => {
+      if (error) {
+        publishedTarget.textContent = error.message;
+        unpublishedTarget.textContent = error.message;
+        return;
+      }
+      publishedTarget.replaceChildren();
+      unpublishedTarget.replaceChildren();
+      const published = data.filter(item => ["published", "recovery_pending"].includes(item.status));
+      const unpublished = data.filter(item => !["published", "recovery_pending"].includes(item.status));
+      $("publishedUpdateCount").textContent = String(published.length);
+      $("unpublishedUpdateCount").textContent = String(unpublished.length);
+      const addRow = (item, target) => {
         const row = document.createElement("article"); row.className = "update-row";
         const info = document.createElement("div");
         const categoryNames = {content:"Story or page content",design:"Website design",settings:"Website settings",feature:"New feature",mixed:"Website changes"};
         const statusNames = {draft:"Not published yet",ready:"Ready to publish",publishing:"Publishing",published:"Published",failed:"Needs attention",recovery_pending:"Unpublishing",rolled_back:"Unpublished",cancelled:"Cancelled"};
         info.append(safeText("strong", item.title), safeText("small", (categoryNames[item.category] || "Website changes") + " · " + new Date(item.updated_at).toLocaleString()));
-        const stateLabel = safeText("span", statusNames[item.status] || "In progress", "update-status"); info.append(stateLabel);
+        info.append(safeText("span", statusNames[item.status] || "In progress", "update-status"));
         const actions = document.createElement("div"); actions.className = "update-row-actions";
         actions.append(button("Review", () => openUpdate(item.id)));
-        if (["published","recovery_pending"].includes(item.status)) {
+        if (["published", "recovery_pending"].includes(item.status)) {
           actions.append(button("Unpublish", async () => {
             if (!confirm("Unpublish this update? Its changes will be removed from the live website and the previous version will be restored.")) return;
             const {data,error}=await db.functions.invoke("site-update-publisher",{body:{action:"recover",update_id:item.id}});
@@ -72,7 +83,11 @@
           }, true));
         }
         row.append(info,actions); target.append(row);
-      });
+      };
+      published.forEach(item => addRow(item, publishedTarget));
+      unpublished.forEach(item => addRow(item, unpublishedTarget));
+      if (!published.length) publishedTarget.textContent = "No published website updates.";
+      if (!unpublished.length) unpublishedTarget.textContent = "No unpublished website updates.";
     }
     async function openUpdate(id) {
       const {data,error}=await db.from("site_updates").select("*").eq("id",id).single();

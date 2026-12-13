@@ -50,7 +50,7 @@
 
 <section class="admin-view" id="view-updates" hidden>
   <div class="admin-panel update-manager-heading">
-    <div><p class="eyebrow">YOUR WEBSITE CHANGES</p><h2>Website Updates</h2><p>Tell ChatGPT what you want changed. I will prepare the work and save it here. You do not need to type code or website settings.</p></div>
+    <div><p class="eyebrow">YOUR WEBSITE CHANGES</p><h2>Website Updates</h2><p>Describe the change you want. It will be prepared here for your review. Your website will not change until you publish it.</p></div>
     <button type="button" class="button button-primary" id="updateNewButton" hidden>New Update</button>
   </div>
   <div class="update-manager-tabs" role="tablist" aria-label="Website update sections">
@@ -59,7 +59,9 @@
     <button type="button" data-update-tab="history">Past Updates</button>
   </div>
   <section class="update-tab-panel" id="update-tab-overview">
-    <div class="admin-panel"><div class="update-panel-heading"><h3>Changes prepared for you</h3><button type="button" class="button button-outline" id="updateRefreshButton">Check for Updates</button></div><p class="update-help">These changes are not live yet. Open one to see what I have prepared. Nothing changes on your website until you publish it.</p><div id="updateList" class="update-list">Loading updates…</div></div>
+    <div class="admin-panel"><div class="update-panel-heading"><h3>Website updates</h3><button type="button" class="button button-outline" id="updateRefreshButton">Check for Updates</button></div><p class="update-help">See which changes are live and which are still waiting to be published.</p></div>
+    <div class="admin-panel"><div class="update-panel-heading"><h3>Published updates (<span id="publishedUpdateCount">0</span>)</h3></div><p class="update-help">These changes are live on your website. You can review or unpublish them.</p><div id="updatePublishedList" class="update-list">Loading published updates…</div></div>
+    <div class="admin-panel"><div class="update-panel-heading"><h3>Unpublished updates (<span id="unpublishedUpdateCount">0</span>)</h3></div><p class="update-help">These are drafts, updates ready to publish, or changes that have been unpublished.</p><div id="updateUnpublishedList" class="update-list">Loading unpublished updates…</div></div>
   </section>
   <section class="update-tab-panel" id="update-tab-content" hidden>
     <div class="admin-panel">
@@ -98,7 +100,7 @@
   <section class="update-tab-panel" id="update-tab-history" hidden>
     <div class="admin-panel"><h3>Past website changes</h3><div id="updateHistory" class="update-list">Select an update to view its history.</div></div>
   </section>
-  <p class="update-manager-footnote">You do not need to enter code, file names, or settings here. Just tell ChatGPT what you want changed.</p>
+  <p class="update-manager-footnote">You can describe the change in plain English. You do not need to enter code or settings.</p>
 </section>
 </div></div></div></main>
 <footer class="site-footer"><div class="dsquare-branding" role="group" aria-label="DSQUARE brand credit"><button class="dsquare-wordmark" type="button" aria-label="Replay Dsquare animation">DSQUARE</button><span class="dsquare-caption">Powered and owned by Dsquare</span></div></footer>
