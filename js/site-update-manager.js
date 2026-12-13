@@ -43,16 +43,18 @@
       const { data, error } = await db.from("site_updates").select("id,title,summary,category,status,created_at,updated_at,publish_commit_sha").order("updated_at", { ascending: false }).limit(100);
       if (error) { target.textContent = error.message; return; }
       target.replaceChildren();
-      if (!data.length) { target.textContent = "No updates yet. Create your first draft."; return; }
+      if (!data.length) { target.textContent = "No changes have been prepared yet. Tell ChatGPT what you would like to add or change, and I will place the finished work here for you."; return; }
       data.forEach(item => {
         const row = document.createElement("article"); row.className = "update-row";
         const info = document.createElement("div");
-        info.append(safeText("strong", item.title), safeText("small", item.category + " · Updated " + new Date(item.updated_at).toLocaleString()));
-        const stateLabel = safeText("span", item.status.replaceAll("_"," "), "update-status"); info.append(stateLabel);
+        const categoryNames = {content:"Story or page content",design:"Website design",settings:"Website settings",feature:"New feature",mixed:"Website changes"};
+        const statusNames = {draft:"Waiting for your approval",ready:"Ready to publish",publishing:"Publishing now",published:"Live on website",failed:"Needs attention",recovery_pending:"Restore needed",rolled_back:"Previous version restored",cancelled:"Cancelled"};
+        info.append(safeText("strong", item.title), safeText("small", (categoryNames[item.category] || "Website changes") + " · " + new Date(item.updated_at).toLocaleString()));
+        const stateLabel = safeText("span", statusNames[item.status] || "In progress", "update-status"); info.append(stateLabel);
         const actions = document.createElement("div"); actions.className = "update-row-actions";
-        actions.append(button("Open", () => openUpdate(item.id)));
+        actions.append(button("Review", () => openUpdate(item.id)));
         if (["published","recovery_pending"].includes(item.status)) {
-          actions.append(button("Restore Previous Version", async () => {
+          actions.append(button("Undo This Update", async () => {
             if (!confirm("Restore the website files and settings that were in place before this update?")) return;
             const {data,error}=await db.functions.invoke("site-update-publisher",{body:{action:"recover",update_id:item.id}});
             if(error) alert("Recovery request failed: "+error.message);
@@ -62,7 +64,7 @@
           }, true));
         }
         if (item.status === "draft" || item.status === "ready") {
-          actions.append(button("Cancel", async () => {
+          actions.append(button("Remove Draft", async () => {
             if (!confirm("Cancel this update draft? Its history will be retained.")) return;
             const { error: e } = await db.from("site_updates").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",item.id);
             if (e) alert(e.message); else { if(state.update?.id===item.id) state.update=null; await loadUpdates(); }
@@ -77,8 +79,8 @@
       state.update=data;
       $("updateTitle").value=data.title; $("updateSummary").value=data.summary||""; $("updateCategory").value=data.category;
       await Promise.all([loadFiles(),loadSettings()]);
-      status("updateDetailsMessage","Opened: "+data.title);
-      showTab("content");
+      status("updateDetailsMessage","Update opened.");
+      showTab("preview");
     }
     async function createUpdate() {
       const title=prompt("Give this website update a short title:");
@@ -186,16 +188,18 @@
     }
     async function renderPreview() {
       const target=$("updatePreview");target.replaceChildren();
-      if(!state.update){target.textContent="Create or open an update to preview it.";return;}
-      const heading=safeText("h4",state.update.title);target.append(heading,safeText("p",state.update.summary||"No description supplied."));
-      const filesBlock=document.createElement("div");filesBlock.className="update-preview-block";filesBlock.append(safeText("strong","File changes ("+state.files.length+")"));
-      if(!state.files.length)filesBlock.append(safeText("p","No file changes."));
-      state.files.forEach(file=>{const item=document.createElement("div");item.append(safeText("strong",file.operation.toUpperCase()+" · "+file.path));if(file.content){const pre=safeText("pre",file.content);item.append(pre);}filesBlock.append(item);});
-      const settingsBlock=document.createElement("div");settingsBlock.className="update-preview-block";settingsBlock.append(safeText("strong","Setting changes ("+state.settings.length+")"));
-      if(!state.settings.length)settingsBlock.append(safeText("p","No setting changes."));
-      state.settings.forEach(item=>settingsBlock.append(safeText("pre",item.setting_key+" = "+JSON.stringify(item.setting_value,null,2))));
+      if(!state.update){target.textContent="Choose an update from Your Updates to review it.";return;}
+      const heading=safeText("h4",state.update.title);target.append(heading,safeText("p",state.update.summary||"No extra description was added."));
+      const filesBlock=document.createElement("div");filesBlock.className="update-preview-block";filesBlock.append(safeText("strong","Website parts being changed ("+state.files.length+")"));
+      if(!state.files.length)filesBlock.append(safeText("p","No website files are changing."));
+      state.files.forEach(file=>{const item=document.createElement("div");const actionName=file.operation==="delete"?"Remove":"Add or update";item.append(safeText("strong",actionName+" · "+file.path));filesBlock.append(item);});
+      const settingsBlock=document.createElement("div");settingsBlock.className="update-preview-block";settingsBlock.append(safeText("strong","Website settings being changed ("+state.settings.length+")"));
+      if(!state.settings.length)settingsBlock.append(safeText("p","No website settings are changing."));
+      const settingNames={"appearance.default_mode":"Default light or dark mode","appearance.default_theme":"Default colour theme","site.announcement":"Website announcement","site.footer_tagline":"Footer message","features.back_to_top":"Back-to-top button","features.personalisation":"Personalisation options"};
+      state.settings.forEach(item=>settingsBlock.append(safeText("p",(settingNames[item.setting_key]||"Website setting")+": "+JSON.stringify(item.setting_value))));
       target.append(filesBlock,settingsBlock);
-      $("updatePublishButton").disabled=state.update.status!=="ready" || (!state.files.length&&!state.settings.length);
+      const canPublish=["draft","ready","failed"].includes(state.update.status);
+      $("updatePublishButton").disabled=!canPublish || (!state.files.length&&!state.settings.length);
     }
     async function markReady() {
       if(!state.update)return status("updatePublishMessage","Create or open an update first.",true);
@@ -215,15 +219,21 @@
       }
       const {error}=await db.from("site_updates").update({status:"ready",updated_at:new Date().toISOString()}).eq("id",state.update.id);
       if(error)return status("updatePublishMessage",error.message,true);
-      state.update.status="ready";status("updatePublishMessage","Validation passed. This update is ready for publishing.");await renderPreview();await loadUpdates();
+      state.update.status="ready";status("updatePublishMessage","Checks passed. You can now publish this update.");await renderPreview();await loadUpdates();
     }
     async function publish() {
-      if(!state.update||state.update.status!=="ready")return;
-      if(!confirm("Publish this update to the live website? This will create one commit on the production main branch and start the Render deployment."))return;
-      $("updatePublishButton").disabled=true;status("updatePublishMessage","Submitting update to the secure publishing service…");
+      if(!state.update)return;
+      if(!["ready","draft","failed"].includes(state.update.status))return;
+      if(!confirm("Publish these changes to your live website now? Your website will be updated after the deployment finishes."))return;
+      $("updatePublishButton").disabled=true;
+      if(state.update.status!=="ready") {
+        await markReady();
+        if(state.update.status!=="ready") { $("updatePublishButton").disabled=false; return; }
+      }
+      status("updatePublishMessage","Publishing your website changes. Please wait…");
       const {data,error}=await db.functions.invoke("site-update-publisher",{body:{action:"publish",update_id:state.update.id}});
-      if(error){$("updatePublishButton").disabled=false;return status("updatePublishMessage",error.message||"Publishing service is unavailable.",true);}
-      status("updatePublishMessage",data?.message||"Publishing request accepted.");
+      if(error){$("updatePublishButton").disabled=false;return status("updatePublishMessage","The changes could not be published: "+(error.message||"Please try again later."),true);}
+      status("updatePublishMessage",data?.message||"Your changes have been sent for publishing.");
       await openUpdate(state.update.id);await loadUpdates();await loadHistory();
     }
     async function loadHistory() {
@@ -231,12 +241,13 @@
       if(!state.update){target.textContent="Select an update to view its history.";return;}
       const {data,error}=await db.from("site_update_history").select("id,event_type,status,commit_sha,render_deploy_id,details,created_at").eq("update_id",state.update.id).order("created_at",{ascending:false}).limit(100);
       if(error){target.textContent=error.message;return;}
-      target.replaceChildren();if(!data.length){target.textContent="No publishing or recovery events have been recorded yet.";return;}
+      target.replaceChildren();if(!data.length){target.textContent="There is no past publishing or restore activity for this update yet.";return;}
       data.forEach(event=>{
         const row=document.createElement("article");row.className="update-row";
-        const info=document.createElement("div");info.append(safeText("strong",event.event_type.replaceAll("_"," ")),safeText("small",new Date(event.created_at).toLocaleString()+(event.status?" · "+event.status:"")));
-        if(event.commit_sha)info.append(safeText("small","Commit: "+event.commit_sha));
-        if(event.render_deploy_id)info.append(safeText("small","Render deploy: "+event.render_deploy_id));
+        const info=document.createElement("div");const eventNames={created:"Update prepared",edited:"Update changed",validated:"Update checked",publish_requested:"Publishing requested",commit_created:"Website changes saved",checks_passed:"Checks passed",deploy_started:"Website update started",deploy_verified:"Website update confirmed",publish_failed:"Publishing failed",recovery_started:"Restore started",recovery_completed:"Previous version restored",recovery_failed:"Restore needs attention",cancelled:"Draft removed"};
+        info.append(safeText("strong",eventNames[event.event_type]||"Website update activity"),safeText("small",new Date(event.created_at).toLocaleString()+(event.status?" · "+event.status:"")));
+        
+        
         if(event.details?.message)info.append(safeText("small",event.details.message));
         row.append(info);target.append(row);
       });
@@ -246,7 +257,7 @@
     $("updateSaveButton").addEventListener("click",saveDetails);
     $("updateFileSaveButton").addEventListener("click",saveFile);
     $("updateSettingSaveButton").addEventListener("click",saveSetting);
-    $("updateReadyButton").addEventListener("click",markReady);
+    
     $("updatePublishButton").addEventListener("click",publish);
     loadUpdates();
   }
