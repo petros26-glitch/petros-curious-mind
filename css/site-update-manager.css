@@ -11,3 +11,13 @@
 .update-preview-block pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-muted,#f5f6f8);padding:.8rem;border-radius:8px;font-size:.82rem}
 .update-publish-actions{justify-content:flex-start;margin-top:1.2rem}.update-manager-footnote{margin:1rem 0}
 @media(max-width:640px){.update-manager-heading{align-items:flex-start}.update-row{align-items:flex-start}.update-row-actions{width:100%}.update-row-actions button{flex:1}}
+
+/* Simple, approval-only Website Updates workspace. */
+#view-updates [data-update-tab="content"],
+#view-updates [data-update-tab="settings"],
+#update-tab-content,
+#update-tab-settings { display:none !important; }
+#updatePublishButton { min-height:48px; }
+#updatePreview > p { line-height:1.65; }
+#updatePreview .update-preview-block > div { padding:.55rem 0; border-top:1px solid var(--border-color,#d5dbe5); }
+#updatePreview .update-preview-block > p { margin:.55rem 0; }
