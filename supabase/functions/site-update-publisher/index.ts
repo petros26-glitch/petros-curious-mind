@@ -191,7 +191,34 @@ async function restoreFiles(updateId: string) {
   const changes = (snapshots || []).map((s:any)=>({path:s.target,operation:s.previous_operation,content:s.previous_content}));
   return changes;
 }
+async function assertSafeManualRecovery(update: any) {
+  const currentHead = await head();
+  const files = await rest("site_update_files","select=path,operation,content&update_id=eq."+update.id);
+  const snapshots = await rest("site_update_snapshots","select=target,previous_operation,previous_content,previous_value,previous_is_public,previous_existed,snapshot_kind&update_id=eq."+update.id);
+  const fileSnapshots = new Map((snapshots || []).filter((s:any)=>s.snapshot_kind==="file").map((s:any)=>[s.target,s]));
+  for (const file of files || []) {
+    const live = await currentFile(file.path,currentHead);
+    const publishedState = file.operation==="delete" ? !live.exists : live.exists && live.content===file.content;
+    const prior:any = fileSnapshots.get(file.path);
+    const restoredState = prior ? (prior.previous_operation==="delete" ? !live.exists : live.exists && live.content===prior.previous_content) : false;
+    if (!publishedState && !restoredState) {
+      throw new Error("Cannot unpublish safely because "+file.path+" has changed since this update. Restore or review the newer change first.");
+    }
+  }
+  const settings = await rest("site_update_settings","select=setting_key,setting_value,is_public&update_id=eq."+update.id);
+  for (const item of settings || []) {
+    const liveRows = await rest("site_settings","select=setting_value,is_public&setting_key=eq."+encodeURIComponent(item.setting_key));
+    const live = liveRows?.[0];
+    const publishedState = Boolean(live) && JSON.stringify(live.setting_value)===JSON.stringify(item.setting_value) && live.is_public===item.is_public;
+    const prior:any = (snapshots || []).find((s:any)=>s.snapshot_kind==="setting" && s.target===item.setting_key);
+    const restoredState = prior ? (prior.previous_existed===false ? !live : Boolean(live) && JSON.stringify(live.setting_value)===JSON.stringify(prior.previous_value) && live.is_public===prior.previous_is_public) : false;
+    if (!publishedState && !restoredState) {
+      throw new Error("Cannot unpublish safely because the website setting "+item.setting_key+" has changed since this update.");
+    }
+  }
+}
 async function recover(update: any, actorId: string, automatic = false) {
+  if (!automatic) await assertSafeManualRecovery(update);
   await history(update.id,"recovery_started","running",actorId,{automatic});
   const restore = await restoreFiles(update.id);
   let commitSha: string | null = null;
@@ -265,7 +292,7 @@ Deno.serve(async (req: Request) => {
       const sha = await recover(update,user.id,false);
       return reply({success:true,message:"Recovery completed. Previous website files and settings were restored.",commit_sha:sha},200,origin);
     }
-    if (update.status !== "ready") return reply({error:"Validate the draft and mark it Ready before publishing."},409,origin);
+    if (update.status !== "ready") return reply({error:"Check the draft and mark it Ready before publishing."},409,origin);
     let repositoryAccess:any;
     try {
       repositoryAccess = await gh(`/repos/${REPO}`);
@@ -275,7 +302,8 @@ Deno.serve(async (req: Request) => {
     if (!repositoryAccess?.permissions?.push) {
       return reply({error:"The configured GitHub token needs repository Contents: Read and write permission before it can publish updates."},403,origin);
     }
-    await rest("site_updates","id=eq."+update.id,"PATCH",{status:"publishing",updated_at:new Date().toISOString(),last_error:null},"return=minimal");
+    const claimed = await rest("site_updates","id=eq."+update.id+"&status=eq.ready","PATCH",{status:"publishing",updated_at:new Date().toISOString(),last_error:null},"return=representation");
+    if (!claimed?.length) return reply({error:"This update is already being processed or its status has changed. Refresh the dashboard and try again."},409,origin);
     await history(update.id,"publish_requested","running",user.id,{message:"Administrator requested a production publish."});
     const files = await rest("site_update_files","select=id,path,operation,content,base_blob_sha&update_id=eq."+update.id);
     const settings = await rest("site_update_settings","select=id,setting_key,setting_value,is_public&update_id=eq."+update.id);
@@ -295,6 +323,9 @@ Deno.serve(async (req: Request) => {
       if (conflicts.length) throw new Error("Publish conflict: these files changed after this draft was created: "+conflicts.join(", ")+". Recreate or refresh the draft before publishing.");
       if (comparison.status === "diverged" || comparison.too_large) throw new Error("The draft baseline cannot be safely compared with the current production branch.");
     }
+    // Each publish is a fresh cycle. Replace the previous cycle snapshots so
+    // repeated Publish / Unpublish actions always restore the immediately prior version.
+    await rest("site_update_snapshots","update_id=eq."+update.id,"DELETE");
     const fileSnapshots:any[] = [];
     for (const file of files || []) {
       const previous = await currentFile(file.path,currentHead);
@@ -311,8 +342,10 @@ Deno.serve(async (req: Request) => {
     }
     let commitSha:string|null = null;
     if (files?.length) {
-      commitSha = await makeCommit(currentHead,files.map((f:any)=>({path:f.path,operation:f.operation,content:f.content})),`Website update: ${update.title}`);
+      // From this point a GitHub write may have reached production even if the
+      // network fails before a response arrives, so recovery must be available.
       shouldAutoRecover = true;
+      commitSha = await makeCommit(currentHead,files.map((f:any)=>({path:f.path,operation:f.operation,content:f.content})),`Website update: ${update.title}`);
       await history(update.id,"commit_created","success",user.id,{message:"One production commit contains all selected file changes."},commitSha);
     }
     const verified = files?.length ? await verifyChanges(files) : true;
@@ -366,7 +399,7 @@ Deno.serve(async (req: Request) => {
             return reply({success:false,recovery_pending:true,message:"Publishing failed and automatic recovery needs attention. Use the manual recovery control."},502,origin);
           }
         }
-        await rest("site_updates","id=eq."+activeUpdateId,"PATCH",{status:snapshots?.length?"recovery_pending":"failed",last_error:message,updated_at:new Date().toISOString()},"return=minimal");
+        await rest("site_updates","id=eq."+activeUpdateId,"PATCH",{status:snapshots?.length && shouldAutoRecover?"recovery_pending":"failed",last_error:message,updated_at:new Date().toISOString()},"return=minimal");
         await history(activeUpdateId,"publish_failed","error",actorId,{message});
       } catch (_) {}
     }
