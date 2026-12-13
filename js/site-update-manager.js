@@ -162,7 +162,7 @@
         const row=document.createElement("article");row.className="update-row";
         const info=document.createElement("div");info.append(safeText("strong",item.setting_key),safeText("small",JSON.stringify(item.setting_value)+(item.is_public?" · Public":" · Admin-only")));
         const actions=document.createElement("div");actions.className="update-row-actions";
-        const canEdit=["draft","ready","failed"].includes(state.update.status);
+        const canEdit=["draft","ready","failed","rolled_back"].includes(state.update.status);
         if(canEdit) actions.append(button("Edit",()=>{$("updateSettingKey").value=item.setting_key;$("updateSettingValue").value=JSON.stringify(item.setting_value,null,2);$("updateSettingPublic").checked=item.is_public;}));
         if(canEdit) actions.append(button("Remove change",async()=>{const {error}=await db.from("site_update_settings").delete().eq("id",item.id);if(error)status("updateSettingMessage",error.message,true);else{await loadSettings();renderPreview();}},true));
         row.append(info,actions);target.append(row);
