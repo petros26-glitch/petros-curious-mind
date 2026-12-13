@@ -110,17 +110,20 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   function readPreferences() {
-    if (!window.PCMCookieConsent || !window.PCMCookieConsent.has("preferences")) {
-      return { mode: "light", theme: "olive" };
-    }
+    const settings = window.PCM && window.PCM.siteSettings ? window.PCM.siteSettings : {};
+    const defaults = {
+      mode: settings["appearance.default_mode"] === "dark" ? "dark" : "light",
+      theme: palettes[settings["appearance.default_theme"]] ? settings["appearance.default_theme"] : "olive"
+    };
+    if (!window.PCMCookieConsent || !window.PCMCookieConsent.has("preferences")) return defaults;
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
       return {
-        mode: saved.mode === "dark" ? "dark" : "light",
-        theme: palettes[saved.theme] ? saved.theme : "olive"
+        mode: saved.mode === "dark" || saved.mode === "light" ? saved.mode : defaults.mode,
+        theme: palettes[saved.theme] ? saved.theme : defaults.theme
       };
     } catch (error) {
-      return { mode: "light", theme: "olive" };
+      return defaults;
     }
   }
 
@@ -142,7 +145,12 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function addPersonalisationControls() {
+  async function addPersonalisationControls() {
+    if (window.PCM && window.PCM.siteSettingsReady) await window.PCM.siteSettingsReady;
+    const settings = window.PCM && window.PCM.siteSettings ? window.PCM.siteSettings : {};
+    const initialPreferences = readPreferences();
+    applyPreferences(initialPreferences);
+    if (settings["features.personalisation"] === false) return;
     const header = document.querySelector(".site-header");
     if (!header || document.getElementById("personaliseTrigger")) return;
 
@@ -181,8 +189,7 @@ document.addEventListener("DOMContentLoaded", () => {
     header.appendChild(trigger);
     document.body.appendChild(panel);
 
-    let preferences = readPreferences();
-    applyPreferences(preferences);
+    let preferences = initialPreferences;
 
     trigger.addEventListener("click", () => {
       panel.hidden = !panel.hidden;
@@ -222,6 +229,8 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function addBackToTop() {
+    const settings = window.PCM && window.PCM.siteSettings ? window.PCM.siteSettings : {};
+    if (settings["features.back_to_top"] === false) return;
     if (document.getElementById("backToTop")) return;
     const button = document.createElement("button");
     button.type = "button";
@@ -238,7 +247,27 @@ document.addEventListener("DOMContentLoaded", () => {
     button.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function applyPublicSiteSettings() {
+    const settings = window.PCM && window.PCM.siteSettings ? window.PCM.siteSettings : {};
+    const announcement = settings["site.announcement"];
+    if (typeof announcement === "string" && announcement.trim() && !document.getElementById("siteAnnouncement")) {
+      const banner = document.createElement("aside");
+      banner.id = "siteAnnouncement";
+      banner.setAttribute("role", "status");
+      banner.textContent = announcement.trim();
+      banner.style.cssText = "padding:10px 16px;text-align:center;background:var(--theme-accent);color:#fff;font-weight:600;";
+      const header = document.querySelector(".site-header");
+      if (header) header.insertAdjacentElement("afterend", banner);
+    }
+    const tagline = settings["site.footer_tagline"];
+    if (typeof tagline === "string" && tagline.trim()) {
+      document.querySelectorAll(".footer-tagline").forEach((node) => { node.textContent = tagline.trim(); });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    if (window.PCM && window.PCM.siteSettingsReady) await window.PCM.siteSettingsReady;
+    applyPublicSiteSettings();
     addPersonalisationControls();
     addBackToTop();
   });
