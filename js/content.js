@@ -21,8 +21,7 @@
     if (!value) return "";
     if (/^\/\//.test(value)) return "https:" + value;
     if (/^https?:\/\//i.test(value)) return value;
-    const c = client();
-    return c ? c.storage.from("story-images").getPublicUrl(value).data.publicUrl : "";
+    return "";
   };
   const resizeBloggerImage = (url, size) => {
     if (!url) return "";

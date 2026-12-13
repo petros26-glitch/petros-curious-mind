@@ -22,11 +22,11 @@ const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => 
 }[char]));
 const plainText = (value) => String(value ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 const imageUrl = (value) => {
-  if (!value) return logoUrl;
-  if (/^https:\/\//i.test(value)) return value;
-  if (/^http:\/\//i.test(value)) return "";
-  const encodedPath = String(value).split("/").map(encodeURIComponent).join("/");
-  return supabaseUrl.replace(/\/$/, "") + "/storage/v1/object/public/story-images/" + encodedPath;
+  const image = String(value || "").trim();
+  if (!image) return logoUrl;
+  if (/^https:\/\//i.test(image)) return image;
+  if (/^\/\//.test(image)) return "https:" + image;
+  return logoUrl;
 };
 // Use Blogger's own resized rendition for social cards. This is the same story cover,
 // served at a smaller size for crawlers; the full-resolution cover remains on the page.
