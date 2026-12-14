@@ -107,6 +107,16 @@ jobs:
           ]
           if mismatches:
               raise SystemExit("Legacy root copies differ from deployed public files: " + ", ".join(mismatches))
+          public_story_pages = {
+              str(page.relative_to("public/stories")): page.read_bytes()
+              for page in Path("public/stories").glob("*/index.html")
+          }
+          root_story_pages = {
+              str(page.relative_to("stories")): page.read_bytes()
+              for page in Path("stories").glob("*/index.html")
+          }
+          if not public_story_pages or public_story_pages != root_story_pages:
+              raise SystemExit("Legacy generated story pages differ from the deployed public story pages.")
           print(f"Verified {len(mirrored)} legacy root copies match the deployed public files.")
           PY
 
@@ -230,6 +240,7 @@ jobs:
           checks = {
               "published-only static page generation": 'published=eq.true' in generator and 'deleted_at=is.null' in generator,
               "unique canonical and metadata generated per story": 'rel="canonical"' in generator and 'name", "description"' in generator,
+              "generated published story pages are indexable": 'setMeta(html, "name", "robots", "index,follow")' in generator,
               "bounded readable meta descriptions": 'const metaDescription' in generator and 'limit = 160' in generator,
               "BlogPosting structured data": '"@type": "BlogPosting"' in generator,
               "BreadcrumbList structured data": '"@type":"BreadcrumbList"' in generator,
@@ -243,6 +254,12 @@ jobs:
               "sitemap declares canonical domain": 'Sitemap: https://petroscuriousmind.name.ng/sitemap.xml' in robots,
               "robots does not block noindex directives": 'Disallow: /signin.html' not in robots and 'Disallow: /admin.html' not in robots,
           }
+          generated_story_pages = list(Path("public/stories").glob("*/index.html"))
+          checks["all generated published story pages are index,follow"] = bool(generated_story_pages) and all(
+              '<meta name="robots" content="index,follow">' in page.read_text(encoding="utf-8") and
+              'noindex' not in page.read_text(encoding="utf-8").lower()
+              for page in generated_story_pages
+          )
           for page in ("public/signin.html", "public/signup.html", "public/profile.html", "public/change-password.html", "public/admin.html"):
               checks[f"{page} is noindex"] = 'name="robots" content="noindex,nofollow"' in Path(page).read_text(encoding="utf-8")
           failed = [name for name, ok in checks.items() if not ok]

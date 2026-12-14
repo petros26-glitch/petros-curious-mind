@@ -73,8 +73,11 @@ const renderListingCard = (item) => {
 
 const template = fs.readFileSync("public/story.html", "utf8");
 const outputRoot = path.join("public", "stories");
+const legacyOutputRoot = path.join("stories");
 fs.rmSync(outputRoot, { recursive: true, force: true });
 fs.mkdirSync(outputRoot, { recursive: true });
+fs.rmSync(legacyOutputRoot, { recursive: true, force: true });
+fs.mkdirSync(legacyOutputRoot, { recursive: true });
 
 const sitemapEntries = [
   { loc: base + "/", priority: "1.0" },
@@ -99,6 +102,8 @@ for (const item of stories) {
   html = html.replace(/<title>[\s\S]*?<\/title>/i, "<title>" + escapeHtml(title) + " | Petros Curious Mind</title>");
   html = html.replace(/<link rel="canonical" href="[^"]*">/i, '<link rel="canonical" href="' + escapeHtml(pageUrl) + '">');
   html = setMeta(html, "name", "description", description);
+  // Published story pages are the canonical, sitemap-listed URLs; override the noindex template.
+  html = setMeta(html, "name", "robots", "index,follow");
   html = setMeta(html, "property", "og:title", title);
   html = setMeta(html, "property", "og:description", description);
   html = setMeta(html, "property", "og:image", socialCover);
@@ -150,8 +155,11 @@ for (const item of stories) {
   html = html.replace(/\b(href|src)="(?!https?:\/\/|\/|#|mailto:|tel:)([^"]+)"/gi, '$1="/$2"');
 
   const directory = path.join(outputRoot, item.slug);
+  const legacyDirectory = path.join(legacyOutputRoot, item.slug);
   fs.mkdirSync(directory, { recursive: true });
+  fs.mkdirSync(legacyDirectory, { recursive: true });
   fs.writeFileSync(path.join(directory, "index.html"), html, "utf8");
+  fs.writeFileSync(path.join(legacyDirectory, "index.html"), html, "utf8");
   sitemapEntries.push({
     loc: pageUrl,
     lastmod: (item.updated_at || item.published_at) ? new Date(item.updated_at || item.published_at).toISOString().slice(0, 10) : undefined,
