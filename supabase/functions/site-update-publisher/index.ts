@@ -219,7 +219,7 @@ async function assertSafeManualRecovery(update: any) {
   }
 }
 async function recover(update: any, actorId: string, automatic = false) {
-  if (!automatic) await assertSafeManualRecovery(update);
+  await assertSafeManualRecovery(update);
   await history(update.id,"recovery_started","running",actorId,{automatic});
   const restore = await restoreFiles(update.id);
   let commitSha: string | null = null;
@@ -319,10 +319,10 @@ Deno.serve(async (req: Request) => {
     let currentHead = await head();
     if (update.base_commit_sha && update.base_commit_sha !== currentHead && files?.length) {
       const comparison = await gh(`/repos/${REPO}/compare/${update.base_commit_sha}...${currentHead}`);
+      if (!["ahead","identical"].includes(comparison.status) || comparison.too_large) throw new Error("The draft baseline cannot be safely compared with the current production branch.");
       const changed = new Set((comparison.files || []).map((f:any)=>f.filename));
-      const conflicts = (files || []).map((f:any)=>f.path).filter((path:string)=>changed.has(path));
+      const conflicts = (files || []).filter((f:any)=>changed.has("public/" + f.path)).map((f:any)=>f.path);
       if (conflicts.length) throw new Error("Publish conflict: these files changed after this draft was created: "+conflicts.join(", ")+". Recreate or refresh the draft before publishing.");
-      if (comparison.status === "diverged" || comparison.too_large) throw new Error("The draft baseline cannot be safely compared with the current production branch.");
     }
     // Each publish is a fresh cycle. Replace the previous cycle snapshots so
     // repeated Publish / Unpublish actions always restore the immediately prior version.
@@ -337,6 +337,24 @@ Deno.serve(async (req: Request) => {
       });
     }
     if (fileSnapshots.length) await rest("site_update_snapshots","","POST",fileSnapshots,"return=minimal");
+    // Recheck the branch after snapshots are captured. Unrelated commits can
+    // be safely included; changes to any target file stop the publish before
+    // settings or production files are modified.
+    if (files?.length) {
+      const latestHead = await head();
+      if (latestHead !== currentHead) {
+        const comparison = await gh(`/repos/${REPO}/compare/${currentHead}...${latestHead}`);
+        if (!["ahead","identical"].includes(comparison.status) || comparison.too_large) {
+          throw new Error("The production branch changed in a way that cannot be compared safely. Refresh the draft and try again.");
+        }
+        const changedPaths = new Set((comparison.files || []).map((f:any)=>f.filename));
+        const conflicts = (files || []).filter((f:any)=>changedPaths.has("public/" + f.path)).map((f:any)=>f.path);
+        if (conflicts.length) {
+          throw new Error("Publish conflict: these files changed while the draft was being prepared: "+conflicts.join(", ")+". Refresh the draft before publishing.");
+        }
+        currentHead = latestHead;
+      }
+    }
     if (settings?.length) {
       shouldAutoRecover = true;
       await applySettings(update.id,settings,user.id);

@@ -340,5 +340,22 @@ jobs:
           print("Story sharing uses native share and a copy-link fallback.")
           PY
 
+      - name: Check website publisher conflict and recovery safety
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          publisher = Path("supabase/functions/site-update-publisher/index.ts").read_text(encoding="utf-8")
+          checks = {
+              "draft conflict checks use the public directory prefix": 'changed.has("public/" + f.path)' in publisher,
+              "branch is rechecked after snapshots": 'const latestHead = await head();' in publisher,
+              "automatic recovery always checks snapshot safety": 'await assertSafeManualRecovery(update);' in publisher and 'if (!automatic) await assertSafeManualRecovery(update);' not in publisher,
+          }
+          failed = [name for name, passed in checks.items() if not passed]
+          if failed:
+              raise SystemExit("Publisher safety checks failed: " + ", ".join(failed))
+          print("Publisher conflict and recovery checks passed.")
+          PY
+
       - name: Check patch whitespace
         run: git diff --check
