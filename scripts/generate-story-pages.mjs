@@ -99,6 +99,8 @@ for (const item of stories) {
   html = html.replace(/<title>[\s\S]*?<\/title>/i, "<title>" + escapeHtml(title) + " | Petros Curious Mind</title>");
   html = html.replace(/<link rel="canonical" href="[^"]*">/i, '<link rel="canonical" href="' + escapeHtml(pageUrl) + '">');
   html = setMeta(html, "name", "description", description);
+  // Published story pages are the canonical, sitemap-listed URLs; override the noindex template.
+  html = setMeta(html, "name", "robots", "index,follow");
   html = setMeta(html, "property", "og:title", title);
   html = setMeta(html, "property", "og:description", description);
   html = setMeta(html, "property", "og:image", socialCover);
