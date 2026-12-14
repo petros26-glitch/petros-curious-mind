@@ -107,6 +107,16 @@ jobs:
           ]
           if mismatches:
               raise SystemExit("Legacy root copies differ from deployed public files: " + ", ".join(mismatches))
+          public_story_pages = {
+              str(page.relative_to("public/stories")): page.read_bytes()
+              for page in Path("public/stories").glob("*/index.html")
+          }
+          root_story_pages = {
+              str(page.relative_to("stories")): page.read_bytes()
+              for page in Path("stories").glob("*/index.html")
+          }
+          if not public_story_pages or public_story_pages != root_story_pages:
+              raise SystemExit("Legacy generated story pages differ from the deployed public story pages.")
           print(f"Verified {len(mirrored)} legacy root copies match the deployed public files.")
           PY
 
