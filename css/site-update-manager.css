@@ -10,6 +10,14 @@
 .update-inline-check{display:flex;align-items:center;gap:.55rem;margin:1rem 0}.update-preview-block{margin:.8rem 0;padding:.85rem;border:1px solid var(--border-color,#d5dbe5);border-radius:10px;overflow-wrap:anywhere}
 .update-preview-block pre{max-height:260px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-muted,#f5f6f8);padding:.8rem;border-radius:8px;font-size:.82rem}
 .update-publish-actions{justify-content:flex-start;margin-top:1.2rem}.update-manager-footnote{margin:1rem 0}
+.update-list-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:.5rem 0 1rem}
+.update-list-tabs button{border:1px solid var(--border-color,#d5dbe5);background:var(--card-bg,#fff);color:var(--text-color,inherit);border-radius:999px;padding:.65rem .9rem;font:inherit;cursor:pointer}
+.update-list-tabs button.active{background:var(--primary-color,#2457a7);color:#fff;border-color:transparent}
+.update-list-tabs button span{display:inline-block;min-width:1.5em;margin-left:.25rem;font-variant-numeric:tabular-nums}
+.update-list-panel[hidden]{display:none!important}
+#update-list-published .admin-panel,#update-list-pending .admin-panel,#update-list-archive .admin-panel{margin-top:0}
+.update-row{padding:.7rem .8rem}
+.update-row-actions button{min-height:38px}
 @media(max-width:640px){.update-manager-heading{align-items:flex-start}.update-row{align-items:flex-start}.update-row-actions{width:100%}.update-row-actions button{flex:1}}
 
 /* Simple, approval-only Website Updates workspace. */

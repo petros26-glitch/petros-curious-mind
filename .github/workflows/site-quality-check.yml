@@ -85,6 +85,31 @@ jobs:
           print("Legacy /main.js, /style.css and /logo.png compatibility files are preserved.")
           PY
 
+      - name: Check legacy root copies stay aligned with the deployed public site
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          mirrored = [
+              "index.html", "stories.html", "story.html", "admin.html",
+              "style.css", "main.js", "js/content.js", "js/admin.js",
+              "js/auth.js", "js/member.js", "js/main.js",
+              "js/site-update-manager.js", "js/story-description-generator.js",
+              "js/supabase-client.js", "css/style.css",
+              "css/site-update-manager.css", "about.html", "contact.html",
+              "terms.html", "privacy.html", "cookies.html",
+              "robots.txt", "sitemap.xml",
+          ]
+          mismatches = [
+              name for name in mirrored
+              if not (Path(name).is_file() and Path("public", name).is_file()
+                      and Path(name).read_bytes() == Path("public", name).read_bytes())
+          ]
+          if mismatches:
+              raise SystemExit("Legacy root copies differ from deployed public files: " + ", ".join(mismatches))
+          print(f"Verified {len(mirrored)} legacy root copies match the deployed public files.")
+          PY
+
       - name: Check HTML IDs and local links
         run: |
           python3 <<'PY'
