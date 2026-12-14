@@ -2511,6 +2511,8 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
 /* Story sharing controls */
 .story-card-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px}
 .story-card-actions .read-story{margin:0}
+.story-share-status{flex:1 1 100%;font-size:.84rem;color:var(--muted,#666)}
+.story-share-status:empty{display:none}
 .story-share{margin:34px 0;padding:22px;border:1px solid var(--border,#ded2bd);border-radius:14px;background:var(--surface,#fbf7ee)}
 .story-share h2{margin:0 0 8px;font-size:22px}
 .story-share p{line-height:1.6}
