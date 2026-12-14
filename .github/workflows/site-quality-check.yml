@@ -306,5 +306,22 @@ jobs:
           print(f"Passed {len(checks)} password security and compatibility checks.")
           PY
 
+      - name: Check website update path validation stays aligned
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          manager = Path("public/js/site-update-manager.js").read_text(encoding="utf-8")
+          publisher = Path("supabase/functions/site-update-publisher/index.ts").read_text(encoding="utf-8")
+          checks = {
+              "admin rejects public-prefixed paths before saving": 'path.startsWith("public/")' in manager,
+              "publisher rejects public-prefixed paths": 'path.startsWith("public/")' in publisher,
+          }
+          failed = [name for name, passed in checks.items() if not passed]
+          if failed:
+              raise SystemExit("Website update path validation checks failed: " + ", ".join(failed))
+          print("Admin and publisher path validation are aligned.")
+          PY
+
       - name: Check patch whitespace
         run: git diff --check
