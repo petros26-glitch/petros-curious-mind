@@ -8,13 +8,19 @@
   }[ch]));
 
   const storyShareUrl = (story) => new URL("stories/" + encodeURIComponent(story.slug || story.id) + "/", window.location.origin + "/").href;
-  const shareStory = async (title, url) => {
+  const shareStory = async (title, url, statusElement) => {
     const shareData = { title: title + " | Petros Curious Mind", text: "Read this story on Petros Curious Mind:", url };
     if (navigator.share && (!navigator.canShare || navigator.canShare(shareData))) {
       try { await navigator.share(shareData); return; }
       catch (error) { if (error && error.name === "AbortError") return; }
     }
-    window.open("https://wa.me/?text=" + encodeURIComponent(shareData.text + " " + url), "_blank", "noopener,noreferrer");
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(url);
+      if (statusElement) statusElement.textContent = "Story link copied.";
+    } catch (_) {
+      if (statusElement) statusElement.textContent = "Sharing is unavailable here. Copy the story link from your browser address bar.";
+    }
   };
   const imageUrl = (path) => {
     const value = String(path || "").trim();
@@ -98,7 +104,11 @@
     share.dataset.shareTitle = story.title || "A story";
     share.dataset.shareUrl = storyShareUrl(story);
     share.textContent = "Share";
-    actions.append(read, share);
+    const shareStatus = document.createElement("span");
+    shareStatus.className = "story-share-status";
+    shareStatus.setAttribute("role", "status");
+    shareStatus.setAttribute("aria-live", "polite");
+    actions.append(read, share, shareStatus);
     content.append(heading, description, actions);
     article.appendChild(content);
     return article;
@@ -277,7 +287,7 @@
     const nativeShareButton = document.getElementById("nativeShareStory");
     const copyShareButton = document.getElementById("copyShareStory");
     const shareStoryMessage = document.getElementById("shareStoryMessage");
-    if (nativeShareButton) nativeShareButton.addEventListener("click", () => shareStory(story.title, detailShareUrl));
+    if (nativeShareButton) nativeShareButton.addEventListener("click", () => shareStory(story.title, detailShareUrl, shareStoryMessage));
     if (copyShareButton) copyShareButton.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(detailShareUrl);
@@ -407,7 +417,10 @@
   ready(() => {
     document.addEventListener("click", (event) => {
       const button = event.target.closest(".story-share-button");
-      if (button) shareStory(button.dataset.shareTitle || "A story", button.dataset.shareUrl);
+      if (button) {
+        const status = button.parentElement?.querySelector(".story-share-status");
+        shareStory(button.dataset.shareTitle || "A story", button.dataset.shareUrl, status);
+      }
     });
     loadPublicStories();
     loadStoryPage();
