@@ -38,22 +38,85 @@
       if (name === "history") loadHistory();
     }
     root.querySelectorAll("[data-update-tab]").forEach(b => b.addEventListener("click", () => showTab(b.dataset.updateTab)));
+    function showUpdateListTab(name) {
+      root.querySelectorAll("[data-update-list-tab]").forEach(tab => {
+        const active = tab.dataset.updateListTab === name;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      root.querySelectorAll(".update-list-panel").forEach(panel => {
+        panel.hidden = panel.id !== "update-list-" + name;
+      });
+    }
+    root.querySelectorAll("[data-update-list-tab]").forEach(tab => {
+      tab.addEventListener("click", () => showUpdateListTab(tab.dataset.updateListTab));
+    });
     async function loadUpdates() {
-      const target = $("updateList"); target.textContent = "Loading updates…";
-      const { data, error } = await db.from("site_updates").select("id,title,summary,category,status,created_at,updated_at,publish_commit_sha").order("updated_at", { ascending: false }).limit(100);
-      if (error) { target.textContent = error.message; return; }
-      target.replaceChildren();
-      if (!data.length) { target.textContent = "No website updates yet."; return; }
-      data.forEach(item => {
+      const publishedTarget = $("updatePublishedList");
+      const unpublishedTarget = $("updateUnpublishedList");
+      const archivedTarget = $("updateArchivedList");
+      [publishedTarget, unpublishedTarget, archivedTarget].forEach(target => {
+        target.textContent = "Loading updates…";
+      });
+      const columns = "id,title,summary,category,status,created_at,updated_at,publish_commit_sha,archived_at";
+      const [publishedResult, pendingResult, archivedResult] = await Promise.all([
+        db.from("site_updates").select(columns).in("status", ["published", "recovery_pending"])
+          .is("archived_at", null).order("updated_at", { ascending: false }).limit(100),
+        db.from("site_updates").select(columns).in("status", ["draft", "ready", "failed", "rolled_back", "publishing"])
+          .order("updated_at", { ascending: false }).limit(100),
+        db.from("site_updates").select(columns).eq("status", "published")
+          .not("archived_at", "is", null).order("archived_at", { ascending: false }).limit(100)
+      ]);
+      const firstError = publishedResult.error || pendingResult.error || archivedResult.error;
+      if (firstError) {
+        [publishedTarget, unpublishedTarget, archivedTarget].forEach(target => {
+          target.textContent = "Could not load updates: " + firstError.message;
+        });
+        return;
+      }
+      const published = publishedResult.data || [];
+      const pending = pendingResult.data || [];
+      const archived = archivedResult.data || [];
+      [publishedTarget, unpublishedTarget, archivedTarget].forEach(target => target.replaceChildren());
+      $("publishedUpdateCount").textContent = String(published.length);
+      $("unpublishedUpdateCount").textContent = String(pending.length);
+      $("archivedUpdateCount").textContent = String(archived.length);
+      const categoryNames = {content:"Story or page content",design:"Website design",settings:"Website settings",feature:"New feature",mixed:"Website changes"};
+      const statusNames = {draft:"Draft",ready:"Ready to publish",publishing:"Publishing",published:"Published",failed:"Needs attention",recovery_pending:"Unpublishing",rolled_back:"Unpublished"};
+      const addRow = (item, target, section) => {
         const row = document.createElement("article"); row.className = "update-row";
         const info = document.createElement("div");
-        const categoryNames = {content:"Story or page content",design:"Website design",settings:"Website settings",feature:"New feature",mixed:"Website changes"};
-        const statusNames = {draft:"Not published yet",ready:"Ready to publish",publishing:"Publishing",published:"Published",failed:"Needs attention",recovery_pending:"Unpublishing",rolled_back:"Unpublished",cancelled:"Cancelled"};
-        info.append(safeText("strong", item.title), safeText("small", (categoryNames[item.category] || "Website changes") + " · " + new Date(item.updated_at).toLocaleString()));
-        const stateLabel = safeText("span", statusNames[item.status] || "In progress", "update-status"); info.append(stateLabel);
+        info.append(
+          safeText("strong", item.title),
+          safeText("small", (categoryNames[item.category] || "Website changes") + " · " + new Date(item.updated_at).toLocaleString()),
+          safeText("span", statusNames[item.status] || "In progress", "update-status")
+        );
         const actions = document.createElement("div"); actions.className = "update-row-actions";
         actions.append(button("Review", () => openUpdate(item.id)));
-        if (["published","recovery_pending"].includes(item.status)) {
+        if (section === "published" && item.status === "published") {
+          actions.append(button("Archive", async () => {
+            if (!confirm("Move this update to Archive? It will stay live on your website. Nothing will be unpublished or deleted.")) return;
+            const { data, error } = await db.from("site_updates")
+              .update({archived_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+              .eq("id", item.id).eq("status", "published").is("archived_at", null).select("id").maybeSingle();
+            if (error) return alert("Could not archive this update: " + error.message);
+            if (!data) return alert("This update could not be archived because its status changed. Refresh the list and try again.");
+            await loadUpdates();
+          }));
+        }
+        if (section === "archive") {
+          actions.append(button("Restore to Published", async () => {
+            if (!confirm("Restore this update to Published? Its existing live website changes will stay as they are.")) return;
+            const { data, error } = await db.from("site_updates")
+              .update({archived_at:null,updated_at:new Date().toISOString()})
+              .eq("id", item.id).eq("status", "published").not("archived_at", "is", null).select("id").maybeSingle();
+            if (error) return alert("Could not restore this update: " + error.message);
+            if (!data) return alert("This update could not be restored because its status changed. Refresh the list and try again.");
+            await loadUpdates();
+            showUpdateListTab("published");
+          }));
+        }
+        if (section === "published" && ["published", "recovery_pending"].includes(item.status)) {
           actions.append(button("Unpublish", async () => {
             if (!confirm("Unpublish this update? Its changes will be removed from the live website and the previous version will be restored.")) return;
             const {data,error}=await db.functions.invoke("site-update-publisher",{body:{action:"recover",update_id:item.id}});
@@ -63,16 +126,22 @@
             if(state.update?.id===item.id) await openUpdate(item.id);
           }, true));
         }
-        if (item.status === "rolled_back") actions.append(button("Publish Again", () => openUpdate(item.id)));
-        if (item.status === "draft" || item.status === "ready") {
+        if (section === "pending" && ["draft", "ready"].includes(item.status)) {
           actions.append(button("Remove Draft", async () => {
             if (!confirm("Cancel this update draft? Its history will be retained.")) return;
-            const { error: e } = await db.from("site_updates").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",item.id);
-            if (e) alert(e.message); else { if(state.update?.id===item.id) state.update=null; await loadUpdates(); }
+            const { error } = await db.from("site_updates").update({status:"cancelled",updated_at:new Date().toISOString()}).eq("id",item.id);
+            if (error) alert(error.message);
+            else { if(state.update?.id===item.id) state.update=null; await loadUpdates(); }
           }, true));
         }
-        row.append(info,actions); target.append(row);
-      });
+        row.append(info, actions); target.append(row);
+      };
+      published.forEach(item => addRow(item, publishedTarget, "published"));
+      pending.forEach(item => addRow(item, unpublishedTarget, "pending"));
+      archived.forEach(item => addRow(item, archivedTarget, "archive"));
+      if (!published.length) publishedTarget.textContent = "No published updates.";
+      if (!pending.length) unpublishedTarget.textContent = "No updates waiting to be published.";
+      if (!archived.length) archivedTarget.textContent = "Your Archive is empty.";
     }
     async function openUpdate(id) {
       const {data,error}=await db.from("site_updates").select("*").eq("id",id).single();
