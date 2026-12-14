@@ -50,6 +50,42 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (ch) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[ch] ?? ch));
 
+async function readJsonBodyLimited(req: Request, maxBytes: number): Promise<any> {
+  const declaredLength = req.headers.get("content-length");
+  if (declaredLength) {
+    const parsedLength = Number(declaredLength);
+    if (!Number.isFinite(parsedLength) || parsedLength < 0) throw new Error("INVALID_CONTENT_LENGTH");
+    if (parsedLength > maxBytes) throw new Error("BODY_TOO_LARGE");
+  }
+
+  const reader = req.body?.getReader();
+  if (!reader) throw new Error("INVALID_JSON");
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    totalBytes += value.byteLength;
+    if (totalBytes > maxBytes) {
+      await reader.cancel();
+      throw new Error("BODY_TOO_LARGE");
+    }
+    chunks.push(value);
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Error("INVALID_JSON");
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("Origin");
   const headers = makeHeaders(origin);
@@ -61,8 +97,6 @@ Deno.serve(async (req: Request) => {
   if (!origin || !allowedOrigins.has(origin)) return json({ error: "Origin not allowed." }, 403, headers);
 
   try {
-    const length = Number(req.headers.get("content-length") || 0);
-    if (length > 16000) return json({ error: "Message is too large." }, 413, headers);
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const fromEmail = Deno.env.get("WELCOME_FROM_EMAIL");
     if (!resendKey || !fromEmail) {
@@ -70,7 +104,15 @@ Deno.serve(async (req: Request) => {
       return json({ error: "The message service is temporarily unavailable. Please try again later." }, 503, headers);
     }
 
-    const body = await req.json();
+    let body: any;
+    try {
+      body = await readJsonBodyLimited(req, 16000);
+    } catch (error) {
+      if (error instanceof Error && error.message === "BODY_TOO_LARGE") {
+        return json({ error: "Message is too large." }, 413, headers);
+      }
+      return json({ error: "Please send a valid message." }, 400, headers);
+    }
     const name = typeof body.fullName === "string" ? body.fullName.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim() : "";
     const subject = typeof body.subject === "string" ? body.subject.trim() : "";
