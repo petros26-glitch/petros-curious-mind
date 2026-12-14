@@ -323,5 +323,22 @@ jobs:
           print("Admin and publisher path validation are aligned.")
           PY
 
+      - name: Check story sharing uses native share and copy fallback
+        run: |
+          python3 <<'PY'
+          from pathlib import Path
+
+          content = Path("public/js/content.js").read_text(encoding="utf-8")
+          checks = {
+              "story sharing does not redirect to WhatsApp": "wa.me/" not in content,
+              "unsupported native sharing copies the link": "navigator.clipboard.writeText(url)" in content,
+              "story cards expose a status message": "story-share-status" in content,
+          }
+          failed = [name for name, passed in checks.items() if not passed]
+          if failed:
+              raise SystemExit("Story-sharing checks failed: " + ", ".join(failed))
+          print("Story sharing uses native share and a copy-link fallback.")
+          PY
+
       - name: Check patch whitespace
         run: git diff --check
