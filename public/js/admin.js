@@ -106,7 +106,8 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && !storyReader.hidden) closeStoryReader();
     });
-\n    async function loadStories() {
+
+    async function loadStories() {
       const publishedTarget = document.getElementById("adminPublishedStories");
       const upcomingTarget = document.getElementById("adminUpcomingStories");
       const draftTarget = document.getElementById("adminDraftStories");
