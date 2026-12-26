@@ -3251,3 +3251,80 @@ input::placeholder,textarea::placeholder {
 :root[data-pcm-mode="dark"] .site-footer .footer-brand > p {
   color:#d1d9e4;
 }
+
+
+/* READING COMFORT PASS — ALL STORY PAGES */
+.story-reading {
+  width:min(calc(100% - 40px), 820px);
+}
+.story-detail-content {
+  max-width:72ch;
+  margin-inline:auto;
+  color:var(--pcm-text, #252a30);
+  font-size:18px;
+  line-height:1.95;
+  letter-spacing:0.005em;
+  overflow-wrap:break-word;
+  text-wrap:pretty;
+}
+.story-detail-content br {
+  display:block;
+  content:"";
+  margin-bottom:.55em;
+}
+.story-detail-excerpt {
+  max-width:72ch;
+  margin-inline:auto;
+  color:var(--pcm-text-muted, #505965);
+  font-size:19px;
+  line-height:1.85;
+}
+.story-detail-meta,.story-breadcrumbs {
+  color:var(--pcm-text-muted, #505965);
+}
+.story-detail-article h1 {
+  max-width:24ch;
+  line-height:1.25;
+  text-wrap:balance;
+}
+.comments-area {
+  max-width:72ch;
+  margin-left:auto;
+  margin-right:auto;
+}
+.comment-item p,.comment-form label,.comments-area > p {
+  color:var(--pcm-text);
+  font-size:16px;
+  line-height:1.8;
+}
+:root[data-pcm-mode="dark"] .story-detail-content,
+:root[data-pcm-mode="dark"] .story-detail-excerpt,
+:root[data-pcm-mode="dark"] .story-detail-meta,
+:root[data-pcm-mode="dark"] .story-breadcrumbs,
+:root[data-pcm-mode="dark"] .comments-area,
+:root[data-pcm-mode="dark"] .comment-item p,
+:root[data-pcm-mode="dark"] .comment-form label {
+  color:var(--pcm-text, #f8fafc);
+}
+@media(max-width:560px) {
+  .story-reading { width:calc(100% - 32px); }
+  .story-detail-content {
+    font-size:17px;
+    line-height:1.9;
+    letter-spacing:0;
+  }
+  .story-detail-excerpt { font-size:17px; line-height:1.8; }
+  .story-detail-meta { font-size:14px; }
+  .comment-item p,.comment-form label,.comments-area > p {
+    font-size:16px;
+    line-height:1.75;
+  }
+}
+@media(max-width:360px) {
+  .story-detail-content { font-size:16.5px; line-height:1.85; }
+}
+
+/* Make reading text comfortable on narrow admin dashboard screens too. */
+.admin-list-row,.admin-panel p,.admin-field label,.admin-field small {
+  line-height:1.7;
+}
