@@ -3558,3 +3558,85 @@ input::placeholder,textarea::placeholder {
 :root[data-pcm-mode="dark"] .site-footer .footer-bottom a:hover {
   color:#ffe2a8 !important;
 }
+
+
+/* CONTAINER READABILITY AUDIT — COOKIE AND PERSONALISE CONTROLS */
+/* Personalise panel: the reset action must remain obvious in every dark theme. */
+:root[data-pcm-mode="dark"] .personalise-panel,
+:root[data-pcm-mode="dark"] .personalise-panel h2,
+:root[data-pcm-mode="dark"] .personalise-panel h3 {
+  color:#f8fafc !important;
+}
+:root[data-pcm-mode="dark"] .personalise-panel h3 {
+  color:#dbe4ef !important;
+}
+:root[data-pcm-mode="dark"] .personalise-panel .personalise-reset {
+  color:#ffe2a8 !important;
+  text-decoration:underline;
+  text-underline-offset:3px;
+  text-decoration-thickness:1.5px;
+}
+:root[data-pcm-mode="dark"] .personalise-panel .personalise-choice,
+:root[data-pcm-mode="dark"] .personalise-panel .personalise-colour {
+  color:#f8fafc !important;
+  background:#273449 !important;
+  border-color:#64748b !important;
+}
+:root[data-pcm-mode="dark"] .personalise-panel .personalise-choice[aria-pressed="true"],
+:root[data-pcm-mode="dark"] .personalise-panel .personalise-colour[aria-pressed="true"] {
+  color:#fff !important;
+  background:#35445a !important;
+  border-color:#ffe2a8 !important;
+}
+
+/* Cookie consent buttons: never use the theme's dark accent as text on a dark surface. */
+:root[data-pcm-mode="dark"] .cookie-consent-banner,
+:root[data-pcm-mode="dark"] .cookie-settings-panel {
+  background:#1f2937 !important;
+  color:#f8fafc !important;
+  border-color:#64748b !important;
+}
+:root[data-pcm-mode="dark"] .cookie-consent-banner h2,
+:root[data-pcm-mode="dark"] .cookie-settings-panel h2,
+:root[data-pcm-mode="dark"] .cookie-consent-banner p,
+:root[data-pcm-mode="dark"] .cookie-settings-panel p,
+:root[data-pcm-mode="dark"] .cookie-setting-row strong,
+:root[data-pcm-mode="dark"] .cookie-setting-row small {
+  color:#f1f5f9 !important;
+}
+:root[data-pcm-mode="dark"] .cookie-consent-banner a,
+:root[data-pcm-mode="dark"] .cookie-settings-panel a {
+  color:#ffe2a8 !important;
+}
+:root[data-pcm-mode="dark"] .cookie-consent-actions .cookie-secondary,
+:root[data-pcm-mode="dark"] .cookie-settings-panel .cookie-secondary {
+  background:#273449 !important;
+  color:#f8fafc !important;
+  border:1px solid #8292a8 !important;
+}
+:root[data-pcm-mode="dark"] .cookie-consent-actions .cookie-primary,
+:root[data-pcm-mode="dark"] .cookie-settings-panel .cookie-primary {
+  background:#465b35 !important;
+  color:#fff !important;
+  border:1px solid #9caf82 !important;
+}
+:root[data-pcm-mode="dark"] .cookie-manage-button {
+  background:#1f2937 !important;
+  color:#f8fafc !important;
+  border-color:#8292a8 !important;
+}
+
+/* Secondary hero actions use a stable dark surface in every dark colour theme. */
+:root[data-pcm-mode="dark"] .hero-section .button-quiet,
+:root[data-pcm-mode="dark"] .hero-section .button-outline,
+:root[data-pcm-mode="dark"] .hero-section a.button-quiet,
+:root[data-pcm-mode="dark"] .hero-section a.button-outline {
+  background:#273449 !important;
+  color:#f8fafc !important;
+  border:1px solid #8292a8 !important;
+}
+:root[data-pcm-mode="dark"] .hero-section .button-quiet:hover,
+:root[data-pcm-mode="dark"] .hero-section .button-outline:hover {
+  background:#35445a !important;
+  color:#fff !important;
+}
