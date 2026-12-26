@@ -139,7 +139,8 @@
           meta.textContent = status + (story.featured ? " · Selected for Popular Stories" : "");
           details.append(title, meta);
           const actions = document.createElement("div"); actions.className = "admin-actions";
-          actions.append(makeButton("Read", () => openStoryReader(story.id), "button button-primary"));\n          actions.append(makeButton("Edit", () => fillStoryForm(story.id)));
+          actions.append(makeButton("Read", () => openStoryReader(story.id), "button button-primary"));
+          actions.append(makeButton("Edit", () => fillStoryForm(story.id)));
           if (story.published) actions.append(makeButton("Move to Upcoming", () => setStoryStatus(story, "upcoming")));
           else if (story.upcoming) actions.append(makeButton("Publish", () => setStoryStatus(story, "published")));
           else actions.append(makeButton("Mark Upcoming", () => setStoryStatus(story, "upcoming")));
@@ -353,6 +354,7 @@
         details.append(title, meta);
         const actions = document.createElement("div"); actions.className = "admin-actions";
         actions.append(
+          makeButton("Read", () => openStoryReader(story.id), "button button-outline"),
           makeButton("Restore", () => restoreStory(story), "button button-primary"),
           makeButton("Delete Permanently", () => permanentlyDeleteStory(story), "button button-danger")
         );
