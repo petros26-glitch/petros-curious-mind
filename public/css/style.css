@@ -3508,3 +3508,53 @@ input::placeholder,textarea::placeholder {
 :root[data-pcm-mode="dark"] .site-footer .footer-brand > p { color:#d1d9e4; }
 :root[data-pcm-mode="dark"] ::selection { background:#f4d99f; color:#111827; }
 
+
+/* DARK MODE OLIVE POLISH — NAV, HERO ACTIONS AND SEARCH */
+:root[data-pcm-mode="dark"] .site-header .navigation a:not(.nav-signin),
+:root[data-pcm-mode="dark"] .site-header .navigation a:not(.nav-signin):visited {
+  color:#f8fafc !important;
+}
+:root[data-pcm-mode="dark"] .site-header .navigation a:not(.nav-signin):hover,
+:root[data-pcm-mode="dark"] .site-header .navigation a[aria-current="page"]:not(.nav-signin) {
+  color:#ffe2a8 !important;
+  background:#273449;
+}
+:root[data-pcm-mode="dark"] .hero-section .hero-tagline,
+:root[data-pcm-mode="dark"] .hero-section .hero-description,
+:root[data-pcm-mode="dark"] .hero-section .eyebrow {
+  color:#e2e8f0 !important;
+}
+:root[data-pcm-mode="dark"] .hero-section .button-quiet,
+:root[data-pcm-mode="dark"] .hero-section .button-outline {
+  background:#273449 !important;
+  color:#f8fafc !important;
+  border:1px solid #64748b !important;
+}
+:root[data-pcm-mode="dark"] .story-search-section,
+:root[data-pcm-mode="dark"] .story-search-box,
+:root[data-pcm-mode="dark"] .story-search-box label,
+:root[data-pcm-mode="dark"] .story-search-section label {
+  background-color:#182231;
+  color:#f8fafc !important;
+}
+:root[data-pcm-mode="dark"] .story-search-box input,
+:root[data-pcm-mode="dark"] .story-search-section input {
+  background:#111827 !important;
+  color:#f8fafc !important;
+  border-color:#64748b !important;
+}
+:root[data-pcm-mode="dark"] .story-search-box input::placeholder,
+:root[data-pcm-mode="dark"] .story-search-section input::placeholder {
+  color:#cbd5e1 !important;
+  opacity:1 !important;
+}
+:root[data-pcm-mode="dark"] .site-footer .footer-links a,
+:root[data-pcm-mode="dark"] .site-footer .footer-main a,
+:root[data-pcm-mode="dark"] .site-footer .footer-bottom a {
+  color:#f1f5f9 !important;
+}
+:root[data-pcm-mode="dark"] .site-footer .footer-links a:hover,
+:root[data-pcm-mode="dark"] .site-footer .footer-main a:hover,
+:root[data-pcm-mode="dark"] .site-footer .footer-bottom a:hover {
+  color:#ffe2a8 !important;
+}
