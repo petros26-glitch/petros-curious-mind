@@ -16,3 +16,65 @@ body.admin-story-reader-open { overflow: hidden; }
   .admin-story-reader-toolbar { align-items: flex-start; }
   .admin-story-reader-image { max-height: 280px; }
 }
+
+
+/* Read-only admin reader: clear, comfortable long-form reading in every theme. */
+.admin-story-reader-panel {
+  background:var(--pcm-surface, #fff) !important;
+  color:var(--pcm-text, #252a30) !important;
+  border-color:var(--pcm-border, #c9c4b8) !important;
+}
+.admin-story-reader-toolbar .eyebrow,
+.admin-story-reader-status {
+  color:var(--pcm-text-muted, #505965);
+}
+.admin-story-reader-status {
+  background:var(--pcm-surface-soft, #f1eee7);
+  padding:7px 12px;
+  font-size:14px;
+}
+.admin-story-reader-panel h2 {
+  color:var(--pcm-text, #252a30);
+  font-size:clamp(25px, 4vw, 34px);
+  line-height:1.3;
+  text-wrap:balance;
+}
+.admin-story-reader-excerpt {
+  color:var(--pcm-text-muted, #505965);
+  background:var(--pcm-surface-soft, #f1eee7);
+  font-size:18px;
+  line-height:1.85;
+}
+.admin-story-reader-content {
+  max-width:72ch;
+  margin-inline:auto;
+  color:var(--pcm-text, #252a30);
+  font-size:18px;
+  line-height:1.95;
+  letter-spacing:.005em;
+  white-space:pre-wrap;
+  overflow-wrap:break-word;
+}
+:root[data-pcm-mode="dark"] .admin-story-reader-panel {
+  background:var(--pcm-surface, #1f2937) !important;
+  color:var(--pcm-text, #f8fafc) !important;
+}
+:root[data-pcm-mode="dark"] .admin-story-reader-panel h2,
+:root[data-pcm-mode="dark"] .admin-story-reader-content {
+  color:var(--pcm-text, #f8fafc);
+}
+:root[data-pcm-mode="dark"] .admin-story-reader-status,
+:root[data-pcm-mode="dark"] .admin-story-reader-toolbar .eyebrow,
+:root[data-pcm-mode="dark"] .admin-story-reader-excerpt {
+  color:var(--pcm-text-muted, #d1d9e4);
+}
+:root[data-pcm-mode="dark"] .admin-story-reader-status,
+:root[data-pcm-mode="dark"] .admin-story-reader-excerpt {
+  background:var(--pcm-surface-soft, #273449);
+}
+@media(max-width:600px) {
+  .admin-story-reader { padding:8px; }
+  .admin-story-reader-panel { padding:18px 16px; max-height:96vh; }
+  .admin-story-reader-content { font-size:17px; line-height:1.9; }
+  .admin-story-reader-excerpt { font-size:16.5px; line-height:1.8; }
+}
