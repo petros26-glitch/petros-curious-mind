@@ -3070,3 +3070,184 @@ input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-vis
     animation-delay:calc(var(--letter-index)*16ms)!important;
   }
 }
+
+
+/* =========================================
+   GLOBAL THEME CONTRAST GUARANTEE
+   Keep readable text on every surface in light and dark mode.
+   ========================================= */
+:root {
+  color-scheme: light;
+  --pcm-page-bg: #fbfaf7;
+  --pcm-surface: #ffffff;
+  --pcm-surface-soft: #f1eee7;
+  --pcm-text: #252a30;
+  --pcm-text-muted: #505965;
+  --pcm-link: #40552e;
+  --pcm-border: #c9c4b8;
+}
+:root[data-pcm-mode="dark"] {
+  color-scheme: dark;
+  --pcm-page-bg: #111827;
+  --pcm-surface: #1f2937;
+  --pcm-surface-soft: #273449;
+  --pcm-text: #f8fafc;
+  --pcm-text-muted: #d1d9e4;
+  --pcm-link: #f4d99f;
+  --pcm-border: #526176;
+}
+
+/* Shared page and content surfaces */
+body { background-color:var(--pcm-page-bg); color:var(--pcm-text); }
+.value-card,.story-card,.featured-story,.featured-copy,
+.story-search-box,.form-card,.auth-form-panel,.auth-shell,
+.profile-card,.profile-details,.profile-settings,.admin-gate,
+.admin-panel,.admin-sidebar,.admin-stat,.admin-field,
+.contact-form-card,.policy-content,.content-section,
+.story-reading,.story-detail-content,.comment-item,
+.personalise-panel,.cookie-consent-banner,.cookie-settings-panel {
+  color:var(--pcm-text);
+  border-color:var(--pcm-border);
+}
+:root:not([data-pcm-mode="dark"]) .value-card,
+:root:not([data-pcm-mode="dark"]) .story-card,
+:root:not([data-pcm-mode="dark"]) .featured-story,
+:root:not([data-pcm-mode="dark"]) .featured-copy,
+:root:not([data-pcm-mode="dark"]) .story-search-box,
+:root:not([data-pcm-mode="dark"]) .form-card,
+:root:not([data-pcm-mode="dark"]) .auth-form-panel,
+:root:not([data-pcm-mode="dark"]) .auth-shell,
+:root:not([data-pcm-mode="dark"]) .profile-card,
+:root:not([data-pcm-mode="dark"]) .profile-details,
+:root:not([data-pcm-mode="dark"]) .profile-settings,
+:root:not([data-pcm-mode="dark"]) .admin-gate,
+:root:not([data-pcm-mode="dark"]) .admin-panel,
+:root:not([data-pcm-mode="dark"]) .admin-sidebar,
+:root:not([data-pcm-mode="dark"]) .admin-stat,
+:root:not([data-pcm-mode="dark"]) .contact-form-card,
+:root:not([data-pcm-mode="dark"]) .policy-content,
+:root:not([data-pcm-mode="dark"]) .content-section {
+  background-color:var(--pcm-surface);
+}
+:root[data-pcm-mode="dark"] .value-card,
+:root[data-pcm-mode="dark"] .story-card,
+:root[data-pcm-mode="dark"] .featured-story,
+:root[data-pcm-mode="dark"] .featured-copy,
+:root[data-pcm-mode="dark"] .story-search-box,
+:root[data-pcm-mode="dark"] .form-card,
+:root[data-pcm-mode="dark"] .auth-form-panel,
+:root[data-pcm-mode="dark"] .auth-shell,
+:root[data-pcm-mode="dark"] .profile-card,
+:root[data-pcm-mode="dark"] .profile-details,
+:root[data-pcm-mode="dark"] .profile-settings,
+:root[data-pcm-mode="dark"] .admin-gate,
+:root[data-pcm-mode="dark"] .admin-panel,
+:root[data-pcm-mode="dark"] .admin-sidebar,
+:root[data-pcm-mode="dark"] .admin-stat,
+:root[data-pcm-mode="dark"] .contact-form-card,
+:root[data-pcm-mode="dark"] .policy-content,
+:root[data-pcm-mode="dark"] .content-section,
+:root[data-pcm-mode="dark"] .personalise-panel,
+:root[data-pcm-mode="dark"] .cookie-consent-banner,
+:root[data-pcm-mode="dark"] .cookie-settings-panel {
+  background-color:var(--pcm-surface);
+  color:var(--pcm-text);
+}
+
+/* Text hierarchy: headings stay strong; supporting copy stays readable. */
+.value-card h1,.value-card h2,.value-card h3,
+.story-card h1,.story-card h2,.story-card h3,
+.featured-copy h1,.featured-copy h2,.featured-copy h3,
+.form-card h1,.form-card h2,.form-card h3,
+.contact-form-card h1,.contact-form-card h2,.contact-form-card h3,
+.admin-panel h1,.admin-panel h2,.admin-panel h3,
+.admin-sidebar h1,.admin-sidebar h2,.admin-sidebar h3,
+.profile-card h1,.profile-card h2,.profile-card h3,
+.profile-details h1,.profile-details h2,.profile-details h3,
+.policy-content h1,.policy-content h2,.policy-content h3,
+.content-section h1,.content-section h2,.content-section h3 {
+  color:var(--pcm-text);
+}
+.value-card p,.story-card p,.featured-copy p,
+.form-card p,.contact-form-card p,.admin-panel p,
+.admin-sidebar p,.admin-stat span,.admin-list-row small,
+.profile-card p,.profile-details p,.profile-settings p,
+.policy-content p,.content-section p,
+.story-detail-excerpt,.story-detail-meta,
+.comment-item small,.form-note {
+  color:var(--pcm-text-muted);
+}
+.policy-content a,.content-section a,
+.story-reading a:not(.button),.text-link,
+.story-card a,.value-card a {
+  color:var(--pcm-link);
+  text-decoration-thickness:1.5px;
+  text-underline-offset:3px;
+}
+
+/* Inputs, placeholders, and dropdowns must remain legible. */
+input,textarea,select {
+  background-color:var(--pcm-surface);
+  color:var(--pcm-text);
+  border-color:var(--pcm-border);
+}
+input::placeholder,textarea::placeholder {
+  color:var(--pcm-text-muted);
+  opacity:1;
+}
+:root[data-pcm-mode="dark"] input,
+:root[data-pcm-mode="dark"] textarea,
+:root[data-pcm-mode="dark"] select {
+  background-color:var(--pcm-surface-soft);
+  color:var(--pcm-text);
+  border-color:var(--pcm-border);
+}
+:root[data-pcm-mode="dark"] input::placeholder,
+:root[data-pcm-mode="dark"] textarea::placeholder {
+  color:#cbd5e1;
+  opacity:1;
+}
+
+/* Preserve high-contrast text on solid action controls. */
+.button-primary,.nav-signin,.category.active,
+.button-danger,.cookie-primary,.admin-comment-filters .active {
+  color:#fff !important;
+}
+:root[data-pcm-mode="dark"] .button-quiet,
+:root[data-pcm-mode="dark"] .button-outline,
+:root[data-pcm-mode="dark"] .category,
+:root[data-pcm-mode="dark"] .personalise-choice,
+:root[data-pcm-mode="dark"] .personalise-colour {
+  color:var(--pcm-text);
+  background-color:var(--pcm-surface-soft);
+  border-color:var(--pcm-border);
+}
+:root[data-pcm-mode="dark"] .stories-section,
+:root[data-pcm-mode="dark"] .section-wrap.stories-section {
+  background-color:#182231;
+  color:var(--pcm-text);
+}
+:root[data-pcm-mode="dark"] .empty-state,
+:root[data-pcm-mode="dark"] .stories-empty {
+  background-color:var(--pcm-surface-soft);
+  color:var(--pcm-text-muted);
+  border-color:var(--pcm-border);
+}
+:root[data-pcm-mode="dark"] .form-note {
+  background-color:var(--pcm-surface-soft);
+  color:var(--pcm-text-muted);
+  border-color:var(--pcm-border);
+}
+:root[data-pcm-mode="dark"] .site-header .brand,
+:root[data-pcm-mode="dark"] .site-header .navigation a:not(.nav-signin) {
+  color:var(--pcm-text);
+}
+:root[data-pcm-mode="dark"] .site-footer,
+:root[data-pcm-mode="dark"] .site-footer p,
+:root[data-pcm-mode="dark"] .site-footer li,
+:root[data-pcm-mode="dark"] .site-footer a {
+  color:#f1f5f9;
+}
+:root[data-pcm-mode="dark"] .site-footer .footer-brand > p {
+  color:#d1d9e4;
+}
