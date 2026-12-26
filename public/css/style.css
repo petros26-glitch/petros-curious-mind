@@ -3328,3 +3328,183 @@ input::placeholder,textarea::placeholder {
 .admin-list-row,.admin-panel p,.admin-field label,.admin-field small {
   line-height:1.7;
 }
+
+
+/* DARK MODE TEXT AUDIT — CONSISTENT CONTRAST ON EVERY PAGE */
+:root[data-pcm-mode="dark"] {
+  --pcm-page-bg:#111827;
+  --pcm-surface:#1f2937;
+  --pcm-surface-soft:#273449;
+  --pcm-text:#f8fafc;
+  --pcm-text-muted:#d1d9e4;
+  --pcm-link:#f4d99f;
+  --pcm-border:#526176;
+}
+
+/* Main reading and dashboard text: avoid inherited dark-on-dark colours. */
+:root[data-pcm-mode="dark"] body,
+:root[data-pcm-mode="dark"] main,
+:root[data-pcm-mode="dark"] .inner-page,
+:root[data-pcm-mode="dark"] .story-reading,
+:root[data-pcm-mode="dark"] .admin-shell,
+:root[data-pcm-mode="dark"] .profile-page {
+  color:var(--pcm-text);
+}
+:root[data-pcm-mode="dark"] h1,
+:root[data-pcm-mode="dark"] h2,
+:root[data-pcm-mode="dark"] h3,
+:root[data-pcm-mode="dark"] h4,
+:root[data-pcm-mode="dark"] h5,
+:root[data-pcm-mode="dark"] h6,
+:root[data-pcm-mode="dark"] strong,
+:root[data-pcm-mode="dark"] b,
+:root[data-pcm-mode="dark"] legend,
+:root[data-pcm-mode="dark"] .story-card h3,
+:root[data-pcm-mode="dark"] .featured-copy h3,
+:root[data-pcm-mode="dark"] .page-header h1,
+:root[data-pcm-mode="dark"] .inner-hero h1,
+:root[data-pcm-mode="dark"] .admin-panel h2,
+:root[data-pcm-mode="dark"] .admin-panel h3,
+:root[data-pcm-mode="dark"] .admin-top h1,
+:root[data-pcm-mode="dark"] .admin-field label,
+:root[data-pcm-mode="dark"] .form-field label,
+:root[data-pcm-mode="dark"] .form-group label,
+:root[data-pcm-mode="dark"] .comment-form label,
+:root[data-pcm-mode="dark"] .settings-item h3 {
+  color:var(--pcm-text);
+}
+:root[data-pcm-mode="dark"] p,
+:root[data-pcm-mode="dark"] li,
+:root[data-pcm-mode="dark"] small,
+:root[data-pcm-mode="dark"] label,
+:root[data-pcm-mode="dark"] .story-card p,
+:root[data-pcm-mode="dark"] .featured-copy > small,
+:root[data-pcm-mode="dark"] .admin-panel > p,
+:root[data-pcm-mode="dark"] .admin-field small,
+:root[data-pcm-mode="dark"] .admin-list-row small,
+:root[data-pcm-mode="dark"] .admin-stat span,
+:root[data-pcm-mode="dark"] .admin-message,
+:root[data-pcm-mode="dark"] .form-note,
+:root[data-pcm-mode="dark"] .form-message,
+:root[data-pcm-mode="dark"] .settings-item p,
+:root[data-pcm-mode="dark"] .story-detail-meta,
+:root[data-pcm-mode="dark"] .story-detail-excerpt,
+:root[data-pcm-mode="dark"] .comment-item small,
+:root[data-pcm-mode="dark"] .story-share p {
+  color:var(--pcm-text-muted);
+}
+
+/* Dark mode cards and inset panels use a matching dark surface. */
+:root[data-pcm-mode="dark"] .value-card,
+:root[data-pcm-mode="dark"] .story-card,
+:root[data-pcm-mode="dark"] .featured-story,
+:root[data-pcm-mode="dark"] .featured-copy,
+:root[data-pcm-mode="dark"] .about-section,
+:root[data-pcm-mode="dark"] .about-story-panel,
+:root[data-pcm-mode="dark"] .content-section,
+:root[data-pcm-mode="dark"] .form-card,
+:root[data-pcm-mode="dark"] .profile-card,
+:root[data-pcm-mode="dark"] .profile-details,
+:root[data-pcm-mode="dark"] .profile-settings,
+:root[data-pcm-mode="dark"] .contact-form-card,
+:root[data-pcm-mode="dark"] .admin-panel,
+:root[data-pcm-mode="dark"] .admin-sidebar,
+:root[data-pcm-mode="dark"] .admin-stat,
+:root[data-pcm-mode="dark"] .admin-gate,
+:root[data-pcm-mode="dark"] .description-tools,
+:root[data-pcm-mode="dark"] .description-option,
+:root[data-pcm-mode="dark"] .story-share,
+:root[data-pcm-mode="dark"] .story-search-box {
+  background-color:var(--pcm-surface);
+  color:var(--pcm-text);
+  border-color:var(--pcm-border);
+}
+:root[data-pcm-mode="dark"] .description-tools,
+:root[data-pcm-mode="dark"] .description-option,
+:root[data-pcm-mode="dark"] .story-share,
+:root[data-pcm-mode="dark"] .story-search-box {
+  background-color:var(--pcm-surface-soft);
+}
+:root[data-pcm-mode="dark"] .admin-nav button,
+:root[data-pcm-mode="dark"] .admin-nav button.active,
+:root[data-pcm-mode="dark"] .admin-nav button:hover,
+:root[data-pcm-mode="dark"] .admin-comment-filters button:not(.active),
+:root[data-pcm-mode="dark"] .admin-count,
+:root[data-pcm-mode="dark"] .admin-list-row,
+:root[data-pcm-mode="dark"] .description-option span {
+  color:var(--pcm-text);
+}
+:root[data-pcm-mode="dark"] .admin-nav button.active,
+:root[data-pcm-mode="dark"] .admin-nav button:hover {
+  background:#35445a;
+}
+:root[data-pcm-mode="dark"] .admin-list-row,
+:root[data-pcm-mode="dark"] .settings-item,
+:root[data-pcm-mode="dark"] .comment-item {
+  border-color:var(--pcm-border);
+}
+
+/* Keep accent links readable against dark surfaces in every colour theme. */
+:root[data-pcm-mode="dark"] a:not(.button):not(.nav-signin),
+:root[data-pcm-mode="dark"] .story-card .read-story,
+:root[data-pcm-mode="dark"] .text-link,
+:root[data-pcm-mode="dark"] .policy-content a,
+:root[data-pcm-mode="dark"] .content-section a,
+:root[data-pcm-mode="dark"] .footer-links a,
+:root[data-pcm-mode="dark"] .profile-page .member-activity-link {
+  color:var(--pcm-link);
+}
+:root[data-pcm-mode="dark"] .eyebrow,
+:root[data-pcm-mode="dark"] .panel-number,
+:root[data-pcm-mode="dark"] .form-card-heading span,
+:root[data-pcm-mode="dark"] .upcoming-story-card .story-category {
+  color:#f4d99f;
+}
+
+/* Inputs, validation messages and placeholders. */
+:root[data-pcm-mode="dark"] input,
+:root[data-pcm-mode="dark"] textarea,
+:root[data-pcm-mode="dark"] select,
+:root[data-pcm-mode="dark"] .form-field input,
+:root[data-pcm-mode="dark"] .form-field textarea,
+:root[data-pcm-mode="dark"] .admin-field input,
+:root[data-pcm-mode="dark"] .admin-field textarea,
+:root[data-pcm-mode="dark"] .admin-field select {
+  background:#111827;
+  color:var(--pcm-text);
+  border-color:#64748b;
+}
+:root[data-pcm-mode="dark"] input::placeholder,
+:root[data-pcm-mode="dark"] textarea::placeholder {
+  color:#cbd5e1;
+  opacity:1;
+}
+:root[data-pcm-mode="dark"] .form-message.is-error,
+:root[data-pcm-mode="dark"] .is-error { color:#ffb4a9; }
+:root[data-pcm-mode="dark"] .form-message.is-success,
+:root[data-pcm-mode="dark"] .is-success { color:#b7e0a5; }
+
+/* Text on strong colour blocks remains intentionally light. */
+:root[data-pcm-mode="dark"] .contact-aside,
+:root[data-pcm-mode="dark"] .contact-aside h2,
+:root[data-pcm-mode="dark"] .contact-aside p,
+:root[data-pcm-mode="dark"] .auth-brand-panel,
+:root[data-pcm-mode="dark"] .auth-brand-panel h1,
+:root[data-pcm-mode="dark"] .auth-brand-panel p,
+:root[data-pcm-mode="dark"] .closing-cta,
+:root[data-pcm-mode="dark"] .closing-cta h2,
+:root[data-pcm-mode="dark"] .closing-cta p,
+:root[data-pcm-mode="dark"] .stories-hero,
+:root[data-pcm-mode="dark"] .stories-hero h1,
+:root[data-pcm-mode="dark"] .stories-hero p {
+  color:#f8fafc;
+}
+:root[data-pcm-mode="dark"] .site-footer,
+:root[data-pcm-mode="dark"] .site-footer p,
+:root[data-pcm-mode="dark"] .site-footer li,
+:root[data-pcm-mode="dark"] .site-footer a {
+  color:#f1f5f9;
+}
+:root[data-pcm-mode="dark"] .site-footer .footer-brand > p { color:#d1d9e4; }
+:root[data-pcm-mode="dark"] ::selection { background:#f4d99f; color:#111827; }
+
