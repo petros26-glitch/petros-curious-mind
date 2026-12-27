@@ -78,3 +78,91 @@ body.admin-story-reader-open { overflow: hidden; }
   .admin-story-reader-content { font-size:17px; line-height:1.9; }
   .admin-story-reader-excerpt { font-size:16.5px; line-height:1.8; }
 }
+
+
+/* FINAL READING COMFORT OVERRIDES — neutral, high-contrast reader surfaces.
+   The reader deliberately uses the same accessible text palette in every
+   colour theme; the selected theme remains visible through the accent border. */
+.admin-story-reader-panel {
+  --reader-bg: #ffffff;
+  --reader-text: #17212b;
+  --reader-muted: #354252;
+  --reader-soft: #f1f4f8;
+  --reader-border: #aeb9c7;
+  background: var(--reader-bg) !important;
+  color: var(--reader-text) !important;
+  border: 1px solid var(--reader-border) !important;
+}
+:root[data-pcm-mode="dark"] .admin-story-reader-panel {
+  --reader-bg: #17212b;
+  --reader-text: #f8fafc;
+  --reader-muted: #e2e8f0;
+  --reader-soft: #263445;
+  --reader-border: #718096;
+  background: var(--reader-bg) !important;
+  color: var(--reader-text) !important;
+}
+.admin-story-reader-panel,
+.admin-story-reader-panel * {
+  text-shadow: none;
+}
+.admin-story-reader-panel .admin-story-reader-toolbar .eyebrow {
+  color: var(--reader-muted) !important;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .075em;
+}
+.admin-story-reader-panel h2 {
+  color: var(--reader-text) !important;
+  font-size: clamp(28px, 4.2vw, 36px);
+  font-weight: 800;
+  line-height: 1.32;
+  margin-bottom: 20px;
+}
+.admin-story-reader-status {
+  color: var(--reader-text) !important;
+  background: var(--reader-soft) !important;
+  border: 1px solid var(--reader-border);
+  font-size: 14px;
+  font-weight: 700;
+}
+.admin-story-reader-excerpt {
+  color: var(--reader-muted) !important;
+  background: var(--reader-soft) !important;
+  border-left-color: var(--theme-accent, #526b45);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.9;
+}
+.admin-story-reader-content {
+  color: var(--reader-text) !important;
+  font-size: 19px;
+  font-weight: 450;
+  line-height: 2;
+  letter-spacing: .012em;
+  max-width: 70ch;
+  padding-bottom: 12px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.admin-story-reader-panel #adminStoryReaderClose {
+  color: var(--reader-text) !important;
+  background: var(--reader-soft) !important;
+  border: 1px solid var(--reader-border) !important;
+  font-weight: 700;
+}
+.admin-story-reader-panel #adminStoryReaderClose:hover,
+.admin-story-reader-panel #adminStoryReaderClose:focus-visible {
+  border-color: var(--theme-accent, #526b45) !important;
+  outline: 3px solid color-mix(in srgb, var(--theme-accent, #526b45) 32%, transparent);
+  outline-offset: 2px;
+}
+.admin-story-reader-panel :focus-visible {
+  outline: 3px solid var(--theme-accent, #526b45);
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .admin-story-reader-panel h2 { font-size: 27px; line-height: 1.35; }
+  .admin-story-reader-excerpt { font-size: 17px; line-height: 1.85; }
+  .admin-story-reader-content { font-size: 18px; line-height: 1.95; letter-spacing: .008em; }
+}
