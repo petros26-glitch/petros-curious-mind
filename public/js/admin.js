@@ -57,6 +57,17 @@
     const storyReaderImage = document.getElementById("adminStoryReaderImage");
     let storyReaderPreviousFocus = null;
 
+    /*
+     * FUTURE FEATURE — ADMIN STORY READER AUTO SCROLL
+     * The Auto Scroll controls are intentionally disabled in admin.html.
+     * When this feature is approved for activation, implement its settings,
+     * animation-frame/timer lifecycle, speed controls, and cleanup here,
+     * using storyReaderContent as the scroll-content target and
+     * storyReaderPanel as the scroll container. Stop/clean up on reader close,
+     * story changes, and page visibility changes. Do not enable the controls
+     * until start, pause, resume, and cleanup behavior have been tested.
+     */
+
     function closeStoryReader() {
       storyReader.hidden = true;
       document.body.classList.remove("admin-story-reader-open");
