@@ -166,3 +166,68 @@ body.admin-story-reader-open { overflow: hidden; }
   .admin-story-reader-excerpt { font-size: 17px; line-height: 1.85; }
   .admin-story-reader-content { font-size: 18px; line-height: 1.95; letter-spacing: .008em; }
 }
+
+
+/* Auto Scroll placeholder — controls are visible but deliberately inactive. */
+.admin-reader-autoscroll {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin:0 0 22px;
+  padding:14px 16px;
+  border:1px solid #aeb9c7;
+  border-radius:12px;
+  background:#f1f4f8;
+  color:#17212b;
+}
+.admin-reader-autoscroll-copy { min-width:0; }
+.admin-reader-autoscroll-copy strong {
+  display:block;
+  margin:0 0 4px;
+  color:#17212b;
+  font-size:16px;
+  font-weight:800;
+}
+.admin-reader-autoscroll-copy p {
+  margin:0;
+  color:#354252;
+  font-size:14px;
+  line-height:1.55;
+}
+.admin-reader-autoscroll-actions {
+  display:flex;
+  flex:0 0 auto;
+  gap:8px;
+}
+.admin-reader-autoscroll-actions button[disabled] {
+  opacity:1;
+  cursor:not-allowed;
+  color:#354252 !important;
+  background:#e2e8f0 !important;
+  border:1px solid #aeb9c7 !important;
+}
+:root[data-pcm-mode="dark"] .admin-reader-autoscroll {
+  background:#263445;
+  color:#f8fafc;
+  border-color:#718096;
+}
+:root[data-pcm-mode="dark"] .admin-reader-autoscroll-copy strong,
+:root[data-pcm-mode="dark"] .admin-reader-autoscroll-copy p {
+  color:#f1f5f9;
+}
+:root[data-pcm-mode="dark"] .admin-reader-autoscroll-actions button[disabled] {
+  color:#f1f5f9 !important;
+  background:#34465c !important;
+  border-color:#8293a8 !important;
+}
+@media (max-width:600px) {
+  .admin-reader-autoscroll {
+    align-items:flex-start;
+    flex-direction:column;
+    gap:12px;
+    padding:13px;
+  }
+  .admin-reader-autoscroll-actions { width:100%; }
+  .admin-reader-autoscroll-actions button { flex:1; }
+}
