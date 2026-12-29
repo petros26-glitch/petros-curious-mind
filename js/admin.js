@@ -45,6 +45,79 @@
     function makeButton(label, action, className) {
       const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.className = className || "button button-outline"; b.addEventListener("click", action); return b;
     }
+
+    // Read-only story reader. It fetches a fresh copy and never enters the edit form.
+    const storyReader = document.getElementById("adminStoryReader");
+    const storyReaderPanel = storyReader.querySelector(".admin-story-reader-panel");
+    const storyReaderClose = document.getElementById("adminStoryReaderClose");
+    const storyReaderStatus = document.getElementById("adminStoryReaderStatus");
+    const storyReaderTitle = document.getElementById("adminStoryReaderTitle");
+    const storyReaderExcerpt = document.getElementById("adminStoryReaderExcerpt");
+    const storyReaderContent = document.getElementById("adminStoryReaderContent");
+    const storyReaderImage = document.getElementById("adminStoryReaderImage");
+    let storyReaderPreviousFocus = null;
+
+    /*
+     * FUTURE FEATURE — ADMIN STORY READER AUTO SCROLL
+     * The Auto Scroll controls are intentionally disabled in admin.html.
+     * When this feature is approved for activation, implement its settings,
+     * animation-frame/timer lifecycle, speed controls, and cleanup here,
+     * using storyReaderContent as the scroll-content target and
+     * storyReaderPanel as the scroll container. Stop/clean up on reader close,
+     * story changes, and page visibility changes. Do not enable the controls
+     * until start, pause, resume, and cleanup behavior have been tested.
+     */
+
+    function closeStoryReader() {
+      storyReader.hidden = true;
+      document.body.classList.remove("admin-story-reader-open");
+      if (storyReaderPreviousFocus && typeof storyReaderPreviousFocus.focus === "function") storyReaderPreviousFocus.focus();
+    }
+    async function openStoryReader(storyId) {
+      storyReaderPreviousFocus = document.activeElement;
+      storyReader.hidden = false;
+      document.body.classList.add("admin-story-reader-open");
+      storyReaderTitle.textContent = "Loading story…";
+      storyReaderStatus.textContent = "";
+      storyReaderExcerpt.hidden = true;
+      storyReaderExcerpt.textContent = "";
+      storyReaderContent.textContent = "";
+      storyReaderImage.hidden = true;
+      storyReaderImage.removeAttribute("src");
+      storyReaderPanel.focus();
+      const { data, error } = await c.from("stories")
+        .select("id,title,excerpt,content,image_path,published,upcoming,deleted_at,created_at,published_at")
+        .eq("id", storyId).single();
+      if (error || !data) {
+        storyReaderTitle.textContent = "Story could not be opened";
+        storyReaderContent.textContent = error ? error.message : "The story could not be found.";
+        return;
+      }
+      storyReaderTitle.textContent = data.title || "Untitled story";
+      const status = data.deleted_at ? "Recently Deleted" : data.published ? "Published" : data.upcoming ? "Upcoming" : "Draft";
+      storyReaderStatus.textContent = status + " · Read-only view";
+      if (data.excerpt) {
+        storyReaderExcerpt.textContent = data.excerpt;
+        storyReaderExcerpt.hidden = false;
+      }
+      if (data.image_path) {
+        try {
+          const imageUrl = new URL(data.image_path, location.href);
+          if (imageUrl.protocol === "https:" || imageUrl.protocol === "http:") {
+            storyReaderImage.src = imageUrl.href;
+            storyReaderImage.alt = "Cover image for " + (data.title || "story");
+            storyReaderImage.hidden = false;
+          }
+        } catch (_) { /* Ignore invalid or non-URL image paths in the reader. */ }
+      }
+      storyReaderContent.textContent = data.content || "This story does not have any content yet.";
+    }
+    storyReaderClose.addEventListener("click", closeStoryReader);
+    storyReader.querySelectorAll("[data-reader-close]").forEach((el) => el.addEventListener("click", closeStoryReader));
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !storyReader.hidden) closeStoryReader();
+    });
+
     async function loadStories() {
       const publishedTarget = document.getElementById("adminPublishedStories");
       const upcomingTarget = document.getElementById("adminUpcomingStories");
@@ -78,6 +151,7 @@
           meta.textContent = status + (story.featured ? " · Selected for Popular Stories" : "");
           details.append(title, meta);
           const actions = document.createElement("div"); actions.className = "admin-actions";
+          actions.append(makeButton("Read", () => openStoryReader(story.id), "button button-primary"));
           actions.append(makeButton("Edit", () => fillStoryForm(story.id)));
           if (story.published) actions.append(makeButton("Move to Upcoming", () => setStoryStatus(story, "upcoming")));
           else if (story.upcoming) actions.append(makeButton("Publish", () => setStoryStatus(story, "published")));
@@ -292,6 +366,7 @@
         details.append(title, meta);
         const actions = document.createElement("div"); actions.className = "admin-actions";
         actions.append(
+          makeButton("Read", () => openStoryReader(story.id), "button button-outline"),
           makeButton("Restore", () => restoreStory(story), "button button-primary"),
           makeButton("Delete Permanently", () => permanentlyDeleteStory(story), "button button-danger")
         );
