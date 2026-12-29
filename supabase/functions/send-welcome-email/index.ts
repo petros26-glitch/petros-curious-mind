@@ -36,12 +36,19 @@ function escapeHtml(value: string): string {
 }
 
 Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("Origin");
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    if (!origin || !allowedOrigins.has(origin)) {
+      return new Response("Origin not allowed.", { status: 403, headers: corsHeaders(null) });
+    }
+    return new Response("ok", { headers: corsHeaders(origin) });
   }
 
   if (req.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed" }, 405);
+    return jsonResponse({ error: "Method not allowed" }, 405, origin);
+  }
+  if (!origin || !allowedOrigins.has(origin)) {
+    return jsonResponse({ error: "Origin not allowed." }, 403, origin);
   }
 
   try {
@@ -52,23 +59,25 @@ Deno.serve(async (req: Request) => {
       Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const fromEmail = Deno.env.get("WELCOME_FROM_EMAIL");
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 
     if (!authHeader || !authHeader.toLowerCase().startsWith("bearer ")) {
-      return jsonResponse({ error: "Authentication required" }, 401);
+      return jsonResponse({ error: "Authentication required" }, 401, origin);
     }
 
-    if (!apiKey || !resendKey || !fromEmail) {
+    if (!apiKey || !resendKey || !fromEmail || !serviceRoleKey) {
       console.error("send-welcome-email: configuration missing", {
         apiKeyPresent: Boolean(apiKey),
         resendKeyPresent: Boolean(resendKey),
         fromEmailPresent: Boolean(fromEmail),
+        rateLimitKeyPresent: Boolean(serviceRoleKey),
       });
-      return jsonResponse({ error: "Welcome email service is not fully configured." }, 500);
+      return jsonResponse({ error: "Welcome email service is not fully configured." }, 500, origin);
     }
 
     // Validate the caller's access token with Supabase Auth without creating
     // another Supabase client inside the Edge Function.
-    const projectUrl = new URL(req.url).origin;
+    const projectUrl = (Deno.env.get("SUPABASE_URL") || new URL(req.url).origin).replace(/\/$/, "");
     const authResponse = await fetch(`${projectUrl}/auth/v1/user`, {
       method: "GET",
       headers: {
@@ -81,18 +90,51 @@ Deno.serve(async (req: Request) => {
       console.error("send-welcome-email: Supabase Auth rejected the token", {
         status: authResponse.status,
       });
-      return jsonResponse({ error: "Valid signed-in account required" }, 401);
+      return jsonResponse({ error: "Valid signed-in account required" }, 401, origin);
     }
 
     const user = await authResponse.json();
     if (typeof user?.email !== "string" || !user.email) {
-      return jsonResponse({ error: "The signed-in account has no email address." }, 400);
+      return jsonResponse({ error: "The signed-in account has no email address." }, 400, origin);
     }
 
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (contentLength > 2000) return jsonResponse({ error: "Request is too large." }, 413, origin);
     const body = await req.json().catch(() => ({}));
     const rawName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+    if (rawName.length > 80) return jsonResponse({ error: "Name is too long." }, 400, origin);
     const name = escapeHtml(rawName || "there");
     const siteUrl = "https://petroscuriousmind.name.ng";
+
+    // Limit each account to two welcome-email attempts per hour. The key is
+    // an HMAC of the user ID, so raw account identifiers are never stored.
+    const encoder = new TextEncoder();
+    const hmacKey = await crypto.subtle.importKey(
+      "raw",
+      encoder.encode(serviceRoleKey),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["sign"],
+    );
+    const signature = await crypto.subtle.sign("HMAC", hmacKey, encoder.encode("welcome:" + user.id));
+    const keyHash = Array.from(new Uint8Array(signature), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const rateResponse = await fetch(projectUrl + "/rest/v1/rpc/consume_contact_rate_limit", {
+      method: "POST",
+      headers: {
+        apikey: serviceRoleKey,
+        Authorization: "Bearer " + serviceRoleKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ p_key_hash: keyHash, p_window_seconds: 3600, p_max_requests: 2 }),
+    });
+    const rateResult = await rateResponse.json().catch(() => null);
+    if (!rateResponse.ok || !Array.isArray(rateResult) || typeof rateResult[0]?.allowed !== "boolean") {
+      console.error("send-welcome-email: account rate limit could not be verified", { status: rateResponse.status });
+      return jsonResponse({ error: "Welcome email service is temporarily unavailable." }, 503, origin);
+    }
+    if (!rateResult[0].allowed) {
+      return jsonResponse({ error: "A welcome email was already requested recently. Please try again later." }, 429, origin);
+    }
 
     const emailResponse = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -115,14 +157,11 @@ Deno.serve(async (req: Request) => {
         status: emailResponse.status,
         error: result?.message ?? result?.name ?? "Provider error",
       });
-      return jsonResponse({
-        error: "Email provider rejected the message",
-        details: result,
-      }, 502);
+      return jsonResponse({ error: "The welcome email could not be sent right now." }, 502, origin);
     }
 
     console.log("send-welcome-email: message accepted by Resend");
-    return jsonResponse({ success: true, id: result.id });
+    return jsonResponse({ success: true, id: result.id }, 200, origin);
   } catch (error) {
     console.error("send-welcome-email: unexpected failure", error instanceof Error ? error.message : "Unknown error");
     return jsonResponse({ error: "Welcome email could not be sent. Please try again later." }, 500, origin);
