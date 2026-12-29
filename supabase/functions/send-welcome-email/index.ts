@@ -1,15 +1,29 @@
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const allowedOrigins = new Set([
+  "https://petroscuriousmind.name.ng",
+  "https://www.petroscuriousmind.name.ng",
+  "https://petros-curious-mind-test.onrender.com",
+]);
 
-function jsonResponse(body: Record<string, unknown>, status = 200): Response {
+function corsHeaders(origin: string | null) {
+  const allowedOrigin = origin && allowedOrigins.has(origin)
+    ? origin
+    : "https://petroscuriousmind.name.ng";
+  return {
+    "Access-Control-Allow-Origin": allowedOrigin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+
+function jsonResponse(body: Record<string, unknown>, status = 200, origin: string | null = null): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders(origin), "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
+
+
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({
@@ -110,8 +124,7 @@ Deno.serve(async (req: Request) => {
     console.log("send-welcome-email: message accepted by Resend");
     return jsonResponse({ success: true, id: result.id });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Unexpected error";
-    console.error("send-welcome-email: unexpected failure", message);
-    return jsonResponse({ error: "Welcome email could not be sent.", details: message }, 500);
+    console.error("send-welcome-email: unexpected failure", error instanceof Error ? error.message : "Unknown error");
+    return jsonResponse({ error: "Welcome email could not be sent. Please try again later." }, 500, origin);
   }
 });
