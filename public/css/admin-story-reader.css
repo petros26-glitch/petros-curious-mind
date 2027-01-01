@@ -168,7 +168,7 @@ body.admin-story-reader-open { overflow: hidden; }
 }
 
 
-/* Auto Scroll placeholder — controls are visible but deliberately inactive. */
+/* Reader Auto Scroll controls — active only when this prepared update is published. */
 .admin-reader-autoscroll {
   display:flex;
   align-items:center;
@@ -231,3 +231,6 @@ body.admin-story-reader-open { overflow: hidden; }
   .admin-reader-autoscroll-actions { width:100%; }
   .admin-reader-autoscroll-actions button { flex:1; }
 }
+
+.admin-reader-autoscroll-actions button:not([disabled]) { cursor:pointer; }
+.admin-reader-autoscroll-actions button:not([disabled]):focus-visible { outline:3px solid #2877c7; outline-offset:3px; }

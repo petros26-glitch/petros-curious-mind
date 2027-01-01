@@ -57,23 +57,74 @@
     const storyReaderImage = document.getElementById("adminStoryReaderImage");
     let storyReaderPreviousFocus = null;
 
-    /*
-     * FUTURE FEATURE — ADMIN STORY READER AUTO SCROLL
-     * The Auto Scroll controls are intentionally disabled in admin.html.
-     * When this feature is approved for activation, implement its settings,
-     * animation-frame/timer lifecycle, speed controls, and cleanup here,
-     * using storyReaderContent as the scroll-content target and
-     * storyReaderPanel as the scroll container. Stop/clean up on reader close,
-     * story changes, and page visibility changes. Do not enable the controls
-     * until start, pause, resume, and cleanup behavior have been tested.
-     */
+    // Reader Auto Scroll. This code is staged in Website Updates and is not live until published.
+    const autoScrollPlay = document.getElementById("adminReaderAutoScrollPlay");
+    const autoScrollPause = document.getElementById("adminReaderAutoScrollPause");
+    const autoScrollNote = document.getElementById("adminReaderAutoScrollNote");
+    let autoScrollFrame = 0;
+    let autoScrollLastTime = 0;
+    let autoScrollRunning = false;
+    const AUTO_SCROLL_PIXELS_PER_SECOND = 22;
+
+    function stopAutoScroll(message = "Auto Scroll is paused.") {
+      autoScrollRunning = false;
+      if (autoScrollFrame) cancelAnimationFrame(autoScrollFrame);
+      autoScrollFrame = 0;
+      autoScrollLastTime = 0;
+      if (autoScrollNote) autoScrollNote.textContent = message;
+      if (autoScrollPlay) autoScrollPlay.disabled = false;
+      if (autoScrollPause) autoScrollPause.disabled = true;
+    }
+
+    function autoScrollStep(timestamp) {
+      if (!autoScrollRunning || storyReader.hidden || document.hidden) {
+        stopAutoScroll(document.hidden ? "Auto Scroll stopped while the page was hidden." : "Auto Scroll is paused.");
+        return;
+      }
+      if (!autoScrollLastTime) autoScrollLastTime = timestamp;
+      const elapsed = Math.min((timestamp - autoScrollLastTime) / 1000, 0.08);
+      autoScrollLastTime = timestamp;
+      const maximum = Math.max(0, storyReaderPanel.scrollHeight - storyReaderPanel.clientHeight);
+      if (storyReaderPanel.scrollTop >= maximum - 2) {
+        storyReaderPanel.scrollTop = maximum;
+        stopAutoScroll("You have reached the end of this story.");
+        return;
+      }
+      storyReaderPanel.scrollTop = Math.min(maximum, storyReaderPanel.scrollTop + AUTO_SCROLL_PIXELS_PER_SECOND * elapsed);
+      autoScrollFrame = requestAnimationFrame(autoScrollStep);
+    }
+
+    function startAutoScroll() {
+      if (storyReader.hidden || document.hidden) return;
+      const maximum = Math.max(0, storyReaderPanel.scrollHeight - storyReaderPanel.clientHeight);
+      if (storyReaderPanel.scrollTop >= maximum - 2) storyReaderPanel.scrollTop = 0;
+      if (maximum <= 0) {
+        stopAutoScroll("There is not enough content to scroll yet.");
+        return;
+      }
+      if (autoScrollFrame) cancelAnimationFrame(autoScrollFrame);
+      autoScrollRunning = true;
+      autoScrollLastTime = 0;
+      if (autoScrollNote) autoScrollNote.textContent = "Auto Scroll is playing. Select Pause whenever you want to stop.";
+      if (autoScrollPlay) autoScrollPlay.disabled = true;
+      if (autoScrollPause) autoScrollPause.disabled = false;
+      autoScrollFrame = requestAnimationFrame(autoScrollStep);
+    }
+
+    autoScrollPlay?.addEventListener("click", startAutoScroll);
+    autoScrollPause?.addEventListener("click", () => stopAutoScroll("Auto Scroll is paused. Select Play to continue."));
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && autoScrollRunning) stopAutoScroll("Auto Scroll stopped while the page was hidden.");
+    });
 
     function closeStoryReader() {
+      stopAutoScroll("Auto Scroll stopped because the reader was closed.");
       storyReader.hidden = true;
       document.body.classList.remove("admin-story-reader-open");
       if (storyReaderPreviousFocus && typeof storyReaderPreviousFocus.focus === "function") storyReaderPreviousFocus.focus();
     }
     async function openStoryReader(storyId) {
+      stopAutoScroll("Auto Scroll stopped because a different story was opened.");
       storyReaderPreviousFocus = document.activeElement;
       storyReader.hidden = false;
       document.body.classList.add("admin-story-reader-open");
