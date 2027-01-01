@@ -298,7 +298,8 @@
     async function publish() {
       if(!state.update)return;
       if(!["ready","draft","failed","rolled_back"].includes(state.update.status))return;
-      if(!confirm("Publish these changes to your live website now? Your website will be updated after the deployment finishes."))return;
+      const actionLabel=state.update.status==="rolled_back"?"Reactivate":"Publish";
+      if(!confirm(actionLabel+" these saved changes on your live website now? A fresh recovery snapshot will be captured before the update is applied."))return;
       $("updatePublishButton").disabled=true;
       if(state.update.status!=="ready") {
         await markReady();
