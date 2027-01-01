@@ -55,15 +55,18 @@
 .story-auto-scroll__control {
   display: inline-grid;
   place-items: center;
-  width: 34px;
+  min-width: 34px;
   height: 34px;
+  padding: 0 11px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: 50%;
   background: transparent;
   color: var(--ink, #302a22);
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1;
+  grid-auto-flow: column;
+  gap: 7px;
   cursor: pointer;
   transition: background .18s ease, color .18s ease, transform .18s ease;
 }
@@ -71,6 +74,7 @@
   background: var(--theme-soft, #e9dfcc);
   transform: translateY(-1px);
 }
+.story-auto-scroll__word { font-size: 11px; font-weight: 700; letter-spacing: .01em; }
 .story-auto-scroll__control:disabled {
   opacity: .38;
   cursor: not-allowed;

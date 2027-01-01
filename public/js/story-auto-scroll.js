@@ -99,10 +99,10 @@
       '</button>' +
       '<div class="story-auto-scroll__panel" id="storyAutoScrollPanel" hidden>' +
         '<button class="story-auto-scroll__control story-auto-scroll__control--play" type="button" data-auto-scroll="play" aria-label="Play Auto Scroll" title="Play">' +
-          '<span aria-hidden="true">▶</span>' +
+          '<span aria-hidden="true">▶</span><span class="story-auto-scroll__word">Play</span>' +
         '</button>' +
         '<button class="story-auto-scroll__control" type="button" data-auto-scroll="pause" aria-label="Pause Auto Scroll" title="Pause" disabled>' +
-          '<span aria-hidden="true">Ⅱ</span>' +
+          '<span aria-hidden="true">Ⅱ</span><span class="story-auto-scroll__word">Pause</span>' +
         '</button>' +
       '</div>' +
       '<p class="story-auto-scroll__status" role="status" aria-live="polite"></p>';
