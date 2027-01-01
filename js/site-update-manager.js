@@ -267,7 +267,7 @@
       state.files.forEach(file=>{const item=document.createElement("div");const actionName=file.operation==="delete"?"Remove":"Add or update";item.append(safeText("strong",actionName+" · "+file.path));filesBlock.append(item);});
       const settingsBlock=document.createElement("div");settingsBlock.className="update-preview-block";settingsBlock.append(safeText("strong","Website settings being changed ("+state.settings.length+")"));
       if(!state.settings.length)settingsBlock.append(safeText("p","No website settings are changing."));
-      const settingNames={"appearance.default_mode":"Default light or dark mode","appearance.default_theme":"Default colour theme","site.announcement":"Website announcement","site.footer_tagline":"Footer message","features.back_to_top":"Back-to-top button","features.personalisation":"Personalisation options"};
+      const settingNames={"appearance.default_mode":"Default light or dark mode","appearance.default_theme":"Default colour theme","site.announcement":"Website announcement","site.footer_tagline":"Footer message","features.back_to_top":"Back-to-top button","features.personalisation":"Personalisation options","features.reader_auto_scroll":"Reader Auto Scroll access"};
       state.settings.forEach(item=>settingsBlock.append(safeText("p",(settingNames[item.setting_key]||"Website setting")+": "+JSON.stringify(item.setting_value))));
       target.append(filesBlock,settingsBlock);
       const canPublish=["draft","ready","failed","rolled_back"].includes(state.update.status);
