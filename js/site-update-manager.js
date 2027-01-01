@@ -82,7 +82,7 @@
       $("unpublishedUpdateCount").textContent = String(pending.length);
       $("archivedUpdateCount").textContent = String(archived.length);
       const categoryNames = {content:"Story or page content",design:"Website design",settings:"Website settings",feature:"New feature",mixed:"Website changes"};
-      const statusNames = {draft:"Draft",ready:"Ready to publish",publishing:"Publishing",published:"Published",failed:"Needs attention",recovery_pending:"Unpublishing",rolled_back:"Unpublished"};
+      const statusNames = {draft:"Draft",ready:"Ready to publish",publishing:"Publishing",published:"Published",failed:"Needs attention",recovery_pending:"Unpublishing",rolled_back:"Inactive · ready to reactivate"};
       const addRow = (item, target, section) => {
         const row = document.createElement("article"); row.className = "update-row";
         const info = document.createElement("div");
@@ -125,6 +125,13 @@
             await loadUpdates();
             if(state.update?.id===item.id) await openUpdate(item.id);
           }, true));
+        }
+        if (section === "pending" && item.status === "rolled_back") {
+          actions.append(button("Reactivate", async () => {
+            await openUpdate(item.id);
+            showTab("preview");
+            status("updatePublishMessage","This update is inactive. Review it, then choose Reactivate to publish the saved changes again.");
+          }));
         }
         if (section === "pending" && ["draft", "ready"].includes(item.status)) {
           actions.append(button("Remove Draft", async () => {
@@ -264,7 +271,11 @@
       state.settings.forEach(item=>settingsBlock.append(safeText("p",(settingNames[item.setting_key]||"Website setting")+": "+JSON.stringify(item.setting_value))));
       target.append(filesBlock,settingsBlock);
       const canPublish=["draft","ready","failed","rolled_back"].includes(state.update.status);
+      $("updatePublishButton").textContent=state.update.status==="rolled_back"?"Reactivate":"Publish";
       $("updatePublishButton").disabled=!canPublish || (!state.files.length&&!state.settings.length);
+      const help=target.parentElement?.querySelector(".update-help");
+      if(help && state.update.status==="rolled_back") help.textContent="This update is inactive. Its saved files and settings are preserved. Choose Reactivate to apply them again; a fresh recovery snapshot will be captured first.";
+      else if(help) help.textContent="Read what will change. Your live website stays the same until you choose Publish.";
     }
     async function markReady() {
       if(!state.update)return status("updatePublishMessage","Create or open an update first.",true);
@@ -287,7 +298,8 @@
     async function publish() {
       if(!state.update)return;
       if(!["ready","draft","failed","rolled_back"].includes(state.update.status))return;
-      if(!confirm("Publish these changes to your live website now? Your website will be updated after the deployment finishes."))return;
+      const actionLabel=state.update.status==="rolled_back"?"Reactivate":"Publish";
+      if(!confirm(actionLabel+" these saved changes on your live website now? A fresh recovery snapshot will be captured before the update is applied."))return;
       $("updatePublishButton").disabled=true;
       if(state.update.status!=="ready") {
         await markReady();
