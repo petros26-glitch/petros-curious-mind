@@ -29,3 +29,121 @@
 #updatePreview > p { line-height:1.65; }
 #updatePreview .update-preview-block > div { padding:.55rem 0; border-top:1px solid var(--border-color,#d5dbe5); }
 #updatePreview .update-preview-block > p { margin:.55rem 0; }
+
+
+/* Accessibility pass — Website Updates workspace.
+   Use explicit foreground/background pairs instead of inherited theme variables,
+   so descriptions, preview containers and status text remain readable. */
+#view-updates {
+  --updates-bg: #ffffff;
+  --updates-surface: #ffffff;
+  --updates-soft: #f1f4f8;
+  --updates-text: #17212b;
+  --updates-muted: #354252;
+  --updates-border: #aeb9c7;
+  color: var(--updates-text) !important;
+}
+:root[data-pcm-mode="dark"] #view-updates {
+  --updates-bg: #17212b;
+  --updates-surface: #1d2a39;
+  --updates-soft: #26384b;
+  --updates-text: #f8fafc;
+  --updates-muted: #e2e8f0;
+  --updates-border: #718096;
+}
+#view-updates .admin-panel,
+#view-updates .update-row,
+#view-updates .update-preview-block {
+  color: var(--updates-text) !important;
+  background: var(--updates-surface) !important;
+  border-color: var(--updates-border) !important;
+}
+#view-updates h2,
+#view-updates h3,
+#view-updates h4,
+#view-updates strong,
+#view-updates label,
+#view-updates .update-row strong,
+#view-updates .update-preview-block strong {
+  color: var(--updates-text) !important;
+}
+#view-updates p,
+#view-updates small,
+#view-updates .update-help,
+#view-updates .update-manager-footnote,
+#view-updates .update-row small {
+  color: var(--updates-muted) !important;
+  opacity: 1 !important;
+}
+#view-updates .update-status {
+  color: var(--updates-text) !important;
+  background: var(--updates-soft) !important;
+  border: 1px solid var(--updates-border);
+  font-weight: 700;
+}
+#view-updates .update-manager-tabs button,
+#view-updates .update-list-tabs button {
+  color: var(--updates-text) !important;
+  background: var(--updates-surface) !important;
+  border: 1px solid var(--updates-border) !important;
+}
+#view-updates .update-manager-tabs button.active,
+#view-updates .update-list-tabs button.active {
+  color: #ffffff !important;
+  background: #174f91 !important;
+  border-color: #174f91 !important;
+}
+#view-updates input:not([type="checkbox"]),
+#view-updates select,
+#view-updates textarea {
+  color: var(--updates-text) !important;
+  background: var(--updates-bg) !important;
+  border: 1px solid var(--updates-border) !important;
+  caret-color: var(--updates-text);
+}
+#view-updates input::placeholder,
+#view-updates textarea::placeholder {
+  color: var(--updates-muted) !important;
+  opacity: .85 !important;
+}
+#view-updates .update-preview-block {
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+#view-updates .update-preview-block pre {
+  color: var(--updates-text) !important;
+  background: var(--updates-soft) !important;
+  border: 1px solid var(--updates-border);
+  font-size: .9rem;
+  line-height: 1.65;
+  opacity: 1 !important;
+}
+#view-updates .update-preview-block > div {
+  color: var(--updates-text) !important;
+  border-color: var(--updates-border) !important;
+}
+#view-updates code {
+  color: var(--updates-text) !important;
+  background: var(--updates-soft) !important;
+  padding: .12em .3em;
+  border-radius: 4px;
+}
+#view-updates .admin-message,
+#view-updates [role="status"] {
+  color: var(--updates-text);
+}
+#view-updates button:focus-visible,
+#view-updates input:focus-visible,
+#view-updates select:focus-visible,
+#view-updates textarea:focus-visible {
+  outline: 3px solid #2877c7 !important;
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  #view-updates .update-row { gap: .85rem; }
+  #view-updates .update-preview-block { padding: .8rem; }
+  #view-updates .update-preview-block pre {
+    max-height: 220px;
+    font-size: .82rem;
+  }
+}
