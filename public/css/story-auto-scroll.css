@@ -1,13 +1,15 @@
 /* PCM Flow — floating reader controls for public story pages. */
 .pcm-flow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0 20px;
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: block;
+  width: min(340px, calc(100vw - 28px));
+  margin: 0;
   color: var(--ink, #202938);
   font: inherit;
   font-size: 13px;
-  z-index: 1000;
+  z-index: 9999;
 }
 .pcm-flow__trigger {
   display: inline-flex;
@@ -24,27 +26,6 @@
   cursor: pointer;
   box-shadow: 0 2px 9px rgba(15,23,42,.07);
 }
-.pcm-flow__trigger-mark {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--theme-soft, #e8eef8);
-  font-size: 16px;
-}
-.pcm-flow__dot {
-  width: 8px;
-  height: 8px;
-  flex: 0 0 8px;
-  border-radius: 50%;
-  background: #d64a54;
-}
-.pcm-flow.is-playing .pcm-flow__dot {
-  background: #15966b;
-  box-shadow: 0 0 0 4px rgba(21,150,107,.13);
-}
-.pcm-flow.is-paused .pcm-flow__dot { background: #d18a24; }
 .pcm-flow__panel {
   display: flex;
   flex-direction: column;
@@ -58,23 +39,27 @@
   box-shadow: 0 12px 38px rgba(15,23,42,.20);
 }
 .pcm-flow__panel[hidden] { display: none !important; }
+.pcm-flow__panel {
+  position: absolute;
+  left: 0;
+  bottom: 48px;
+  margin: 0;
+}
 .pcm-flow.is-session {
   position: fixed;
-  right: max(14px, env(safe-area-inset-right));
+  left: max(14px, env(safe-area-inset-left));
   bottom: max(14px, env(safe-area-inset-bottom));
   display: block;
   width: min(340px, calc(100vw - 28px));
   margin: 0;
   z-index: 9999;
 }
-.pcm-flow.is-session .pcm-flow__trigger {
-  display: inline-flex;
+.pcm-flow .pcm-flow__trigger {
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: 0;
   box-shadow: 0 5px 22px rgba(15,23,42,.22);
 }
-.pcm-flow.is-session .pcm-flow__panel { margin-bottom: 48px; }
 .pcm-flow__top, .pcm-flow__speed-label, .pcm-flow__slider-row,
 .pcm-flow__actions, .pcm-flow__heading {
   display: flex;
@@ -168,8 +153,9 @@
   color: #f3f6fb;
 }
 @media (max-width: 480px) {
+  .pcm-flow,
   .pcm-flow.is-session {
-    right: max(10px, env(safe-area-inset-right));
+    left: max(10px, env(safe-area-inset-left));
     bottom: max(10px, env(safe-area-inset-bottom));
     width: min(340px, calc(100vw - 20px));
   }

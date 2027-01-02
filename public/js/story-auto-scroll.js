@@ -66,8 +66,6 @@
     if (pause) pause.disabled = !playing;
     const state = controls.querySelector(".pcm-flow__state");
     if (state) state.textContent = playing ? "Scrolling" : (sessionActive ? "Paused" : "Ready");
-    const dot = controls.querySelector(".pcm-flow__dot");
-    if (dot) dot.setAttribute("aria-label", playing ? "Auto Scroll is running" : "Auto Scroll is paused");
   }
 
   function cancelFrame() {
@@ -157,7 +155,7 @@
     wrapper.setAttribute("aria-label", "Story Auto Scroll controls");
     wrapper.innerHTML =
       '<button class="pcm-flow__trigger" type="button" aria-expanded="false" aria-controls="pcmFlowPanel">' +
-        '<span class="pcm-flow__trigger-mark" aria-hidden="true">↧</span><span>Auto Scroll</span><span class="pcm-flow__dot" aria-hidden="true"></span>' +
+        '<span>Auto Scroll</span>' +
       '</button>' +
       '<div class="pcm-flow__panel" id="pcmFlowPanel" hidden>' +
         '<div class="pcm-flow__top"><div class="pcm-flow__heading"><strong>PCM Flow</strong><span class="pcm-flow__state">Ready</span></div>' +
@@ -217,9 +215,7 @@
       return;
     }
     const wrapper = createControls();
-    const meta = root.querySelector(".story-detail-meta");
-    if (meta) meta.insertAdjacentElement("afterend", wrapper);
-    else root.querySelector(".story-detail-content").insertAdjacentElement("beforebegin", wrapper);
+    document.body.appendChild(wrapper);
   }
 
   function isControlTarget(target) {
