@@ -92,12 +92,14 @@ jobs:
 
           mirrored = [
               "index.html", "stories.html", "story.html", "admin.html",
+              "signin.html", "signup.html", "profile.html", "change-password.html",
+              "forgot-password.html", "reset-password.html",
               "style.css", "main.js", "js/content.js", "js/admin.js",
-              "js/auth.js", "js/member.js", "js/main.js",
-              "js/site-update-manager.js", "js/story-description-generator.js",
-              "js/supabase-client.js", "css/style.css",
-              "css/site-update-manager.css", "about.html", "contact.html",
-              "terms.html", "privacy.html", "cookies.html",
+              "js/auth.js", "js/member.js", "js/main.js", "js/feature-access.js",
+              "js/story-auto-scroll.js", "js/site-update-manager.js",
+              "js/story-description-generator.js", "js/supabase-client.js",
+              "css/style.css", "css/site-update-manager.css", "css/story-auto-scroll.css",
+              "about.html", "contact.html", "terms.html", "privacy.html", "cookies.html",
               "robots.txt", "sitemap.xml",
           ]
           mismatches = [
