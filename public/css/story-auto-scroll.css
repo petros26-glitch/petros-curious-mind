@@ -6,11 +6,10 @@
   display: block;
   width: min(340px, calc(100vw - 28px));
   margin: 0;
-  z-index: 9999;
   color: var(--ink, #202938);
   font: inherit;
   font-size: 13px;
-  z-index: 1000;
+  z-index: 9999;
 }
 .pcm-flow__trigger {
   display: inline-flex;
@@ -40,7 +39,12 @@
   box-shadow: 0 12px 38px rgba(15,23,42,.20);
 }
 .pcm-flow__panel[hidden] { display: none !important; }
-.pcm-flow:not(.is-session) .pcm-flow__panel { margin-bottom: 10px; }
+.pcm-flow__panel {
+  position: absolute;
+  left: 0;
+  bottom: 48px;
+  margin: 0;
+}
 .pcm-flow.is-session {
   position: fixed;
   left: max(14px, env(safe-area-inset-left));
@@ -50,14 +54,12 @@
   margin: 0;
   z-index: 9999;
 }
-.pcm-flow.is-session .pcm-flow__trigger {
-  display: inline-flex;
+.pcm-flow .pcm-flow__trigger {
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: 0;
   box-shadow: 0 5px 22px rgba(15,23,42,.22);
 }
-.pcm-flow.is-session .pcm-flow__panel { margin-bottom: 48px; }
 .pcm-flow__top, .pcm-flow__speed-label, .pcm-flow__slider-row,
 .pcm-flow__actions, .pcm-flow__heading {
   display: flex;
