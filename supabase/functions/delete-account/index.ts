@@ -8,28 +8,32 @@ const allowedOrigins = new Set([
 ]);
 
 function corsHeaders(origin: string | null) {
-  const allowOrigin = origin && allowedOrigins.has(origin)
-    ? origin
-    : "https://petroscuriousmind.name.ng";
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
+  const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
+    "Cache-Control": "no-store",
   };
+  if (origin && allowedOrigins.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
 }
 
 function json(body: Record<string, unknown>, status: number, headers: Record<string, string>) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...headers, "Content-Type": "application/json" },
+    headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
 
 Deno.serve(async (req: Request) => {
-  const headers = corsHeaders(req.headers.get("Origin"));
-  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  const origin = req.headers.get("Origin");
+  const headers = corsHeaders(origin);
+  if (req.method === "OPTIONS") {
+    if (!origin || !allowedOrigins.has(origin)) return new Response("Origin not allowed.", { status: 403, headers });
+    return new Response("ok", { status: 204, headers });
+  }
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405, headers);
+  if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed." }, 403, headers);
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL");

@@ -61,8 +61,20 @@ Deno.serve(async (req: Request) => {
   if (!origin || !allowedOrigins.has(origin)) return json({ error: "Origin not allowed." }, 403, headers);
 
   try {
-    const length = Number(req.headers.get("content-length") || 0);
-    if (length > 16000) return json({ error: "Message is too large." }, 413, headers);
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 16000) {
+      return json({ error: "Message is too large." }, 413, headers);
+    }
+    let body: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(rawBody);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return json({ error: "Invalid message details." }, 400, headers);
+      }
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return json({ error: "Invalid message details." }, 400, headers);
+    }
     const resendKey = Deno.env.get("RESEND_API_KEY");
     const fromEmail = Deno.env.get("WELCOME_FROM_EMAIL");
     if (!resendKey || !fromEmail) {
@@ -70,7 +82,6 @@ Deno.serve(async (req: Request) => {
       return json({ error: "The message service is temporarily unavailable. Please try again later." }, 503, headers);
     }
 
-    const body = await req.json();
     const name = typeof body.fullName === "string" ? body.fullName.trim() : "";
     const email = typeof body.email === "string" ? body.email.trim() : "";
     const subject = typeof body.subject === "string" ? body.subject.trim() : "";
