@@ -66,8 +66,6 @@
     if (pause) pause.disabled = !playing;
     const state = controls.querySelector(".pcm-flow__state");
     if (state) state.textContent = playing ? "Scrolling" : (sessionActive ? "Paused" : "Ready");
-    const dot = controls.querySelector(".pcm-flow__dot");
-    if (dot) dot.setAttribute("aria-label", playing ? "Auto Scroll is running" : "Auto Scroll is paused");
   }
 
   function cancelFrame() {
@@ -217,9 +215,7 @@
       return;
     }
     const wrapper = createControls();
-    const meta = root.querySelector(".story-detail-meta");
-    if (meta) meta.insertAdjacentElement("afterend", wrapper);
-    else root.querySelector(".story-detail-content").insertAdjacentElement("beforebegin", wrapper);
+    document.body.appendChild(wrapper);
   }
 
   function isControlTarget(target) {
