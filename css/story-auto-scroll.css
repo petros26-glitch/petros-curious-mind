@@ -67,7 +67,7 @@
   margin: 0;
   z-index: 9999;
 }
-.pcm-flow.is-session .pcm-flow__trigger { display: none; }
+/* Keep the compact trigger available if the reader minimizes the panel. */
 .pcm-flow__top, .pcm-flow__speed-label, .pcm-flow__slider-row,
 .pcm-flow__actions, .pcm-flow__heading {
   display: flex;
