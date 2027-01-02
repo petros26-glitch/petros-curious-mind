@@ -1,9 +1,12 @@
 /* PCM Flow — floating reader controls for public story pages. */
 .pcm-flow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 4px 0 20px;
+  position: fixed;
+  left: max(14px, env(safe-area-inset-left));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  display: block;
+  width: min(340px, calc(100vw - 28px));
+  margin: 0;
+  z-index: 9999;
   color: var(--ink, #202938);
   font: inherit;
   font-size: 13px;
@@ -37,6 +40,7 @@
   box-shadow: 0 12px 38px rgba(15,23,42,.20);
 }
 .pcm-flow__panel[hidden] { display: none !important; }
+.pcm-flow:not(.is-session) .pcm-flow__panel { margin-bottom: 10px; }
 .pcm-flow.is-session {
   position: fixed;
   left: max(14px, env(safe-area-inset-left));
@@ -147,6 +151,7 @@
   color: #f3f6fb;
 }
 @media (max-width: 480px) {
+  .pcm-flow,
   .pcm-flow.is-session {
     left: max(10px, env(safe-area-inset-left));
     bottom: max(10px, env(safe-area-inset-bottom));
