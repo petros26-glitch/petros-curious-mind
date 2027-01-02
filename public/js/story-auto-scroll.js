@@ -133,11 +133,6 @@
       setStatus("There is not enough content to scroll.");
       return;
     }
-    if (window.scrollY >= maxScroll - 2) {
-      const content = storyContent();
-      const top = content.getBoundingClientRect().top + window.scrollY - 24;
-      window.scrollTo(0, Math.max(0, top));
-    }
     if (!sessionActive) {
       sessionActive = true;
       controls.classList.add("is-session");
