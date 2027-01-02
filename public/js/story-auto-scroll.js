@@ -157,7 +157,7 @@
     wrapper.setAttribute("aria-label", "Story Auto Scroll controls");
     wrapper.innerHTML =
       '<button class="pcm-flow__trigger" type="button" aria-expanded="false" aria-controls="pcmFlowPanel">' +
-        '<span class="pcm-flow__trigger-mark" aria-hidden="true">↧</span><span>Auto Scroll</span><span class="pcm-flow__dot" aria-hidden="true"></span>' +
+        '<span>Auto Scroll</span>' +
       '</button>' +
       '<div class="pcm-flow__panel" id="pcmFlowPanel" hidden>' +
         '<div class="pcm-flow__top"><div class="pcm-flow__heading"><strong>PCM Flow</strong><span class="pcm-flow__state">Ready</span></div>' +
