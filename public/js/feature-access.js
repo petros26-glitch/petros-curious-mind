@@ -6,8 +6,8 @@
     {
       key: "reader_auto_scroll",
       selector: "#storyDetail .story-detail-content",
-      css: "/css/story-auto-scroll.css?v=20270102-feature-gate",
-      js: "/js/story-auto-scroll.js?v=20270102-feature-gate"
+      css: "/css/story-auto-scroll.css?v=pcm-flow-v1-20270102",
+      js: "/js/story-auto-scroll.js?v=pcm-flow-v1-20270102"
     }
   ];
 
